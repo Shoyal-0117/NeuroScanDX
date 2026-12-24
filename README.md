@@ -16,35 +16,27 @@ what the model looked at.
 
 ## Status
 
-The project is being rebuilt on `feature/rebuild-v2`. The setup and dataset splits (phases 0 and
-1) are done. There are no trained models, API or web pages yet. See the
+The project is being rebuilt on `feature/rebuild-v2`. Setup, dataset splits and preprocessing
+(phases 0 to 2) are done. There are no trained models, API or web pages yet. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 
 ## Set up on Windows (Git Bash)
 
-You need [Python 3.12](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads).
+1. Install [Git](https://git-scm.com/downloads) and Python 3.12. If `py --version` works, run
+   `py install 3.12`. Otherwise use the [Python website](https://www.python.org/downloads/).
+2. In the project folder, run the setup script. It installs everything inside `.venv`, stops at the
+   first error, and ends by checking the setup and running the tests.
 
 ```bash
-# 1. Create and activate a virtual environment
-py -3.12 -m venv .venv
-source .venv/Scripts/activate
-
-# 2. Install PyTorch with NVIDIA GPU support
-pip install torch==2.16.0 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu132
-
-# 3. Install everything else
-pip install -r requirements-dev.txt
-
-# 4. Clean notebook output automatically on commit (once per machine)
-nbstripout --install
-
-# 5. Check the setup
-python -m scripts.check_env
-pytest
+bash scripts/setup_windows.sh        # add "cpu" at the end if you have no NVIDIA GPU
 ```
 
-Without an NVIDIA GPU, replace `cu132` with `cpu` in step 2.
+3. In every new terminal, activate the environment before using `python` or `pip`:
+
+```bash
+source .venv/Scripts/activate
+```
 
 ## Get the data
 

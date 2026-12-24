@@ -14,7 +14,9 @@ by accident.
 **Results:** on Linux with Python 3.12.3, lint and format checks were clean and 14 of 14 tests passed.
 `check_env` found all 19 pinned packages and warned that there was no GPU, as expected there.
 
-**Problems:** not yet run on the Windows laptop with the RTX 4060.
+**Problems:** on Shoyal's Windows laptop, Python 3.12 was missing, so no `.venv` was made and the
+packages went into Anaconda. The setup is now one script that stops at the first error
+(`scripts/setup_windows.sh`).
 
 **Next:** system design and the phase 1 plan.
 
@@ -52,3 +54,28 @@ downloads, so the script asks you to wait and run it again when that happens.
 
 **Next:** the splits are approved and locked. Phase 2 is shared preprocessing. It should keep each image's
 proportions, because image shape differs by class.
+
+## Phase 2: shared preprocessing (25 Dec 2026)
+
+**Built:** `backend/services/preprocessing.py`, its tests, and `scripts/check_preprocessing.py`.
+
+**What it does:** decodes a PNG or JPEG, converts it to greyscale, trims the dark border, pads to a
+square, resizes, and normalises. It treats masks the same way and can map model output back onto the
+original image.
+
+**Why:** training and the app must see images in exactly the same form. Trimming and padding also stop
+the model from using image shape as a clue.
+
+**Commands:** `pytest`, `python -m scripts.check_preprocessing`
+
+**Results:** all 53 tests passed on Linux. On all 3,831 training and validation images:
+
+- No image lost any tumor pixels.
+- Masks shrunk to 256×256 and mapped back matched the originals with a mean Dice of 0.982. This is the
+  practical upper limit for our U-Net's scores at this size.
+- Using shape alone to find "no tumor" scored F1 0.80 before preprocessing and 0.49 after. Always
+  answering "no tumor" scores 0.43, so most of that clue is gone.
+
+**Problems:** some shape information remains, because heads differ in shape between views.
+
+**Next:** finish the laptop setup, then phase 3 (classifier training).
