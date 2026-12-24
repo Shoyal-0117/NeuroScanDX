@@ -71,8 +71,8 @@ the model from using image shape as a clue.
 **Results:** all 53 tests passed on Linux. On all 3,831 training and validation images:
 
 - No image lost any tumor pixels.
-- Masks shrunk to 256×256 and mapped back matched the originals with a mean Dice of 0.982. This is the
-  practical upper limit for our U-Net's scores at this size.
+- Masks shrunk to 256×256 and mapped back matched the originals with a mean Dice of 0.982. So
+  resizing alone costs only a little accuracy.
 - Using shape alone to find "no tumor" scored F1 0.80 before preprocessing and 0.49 after. Always
   answering "no tumor" scores 0.43, so most of that clue is gone.
 
