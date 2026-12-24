@@ -17,7 +17,7 @@ what the model looked at.
 ## Status
 
 The project is being rebuilt on `feature/rebuild-v2`. The classifiers, API, web page and Docker files are
-built. U-Net training is running, and the final test has not been run. See the
+built. U-Net training was stopped before it finished, and the final test has not been run. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 

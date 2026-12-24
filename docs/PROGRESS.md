@@ -228,3 +228,54 @@ So the API needs at least 1 GB, better 2 GB. Free plans with 512 MB will not wor
 
 **Problems:** the trained weights are not on GitHub, so the API image must be built on the laptop. The
 backend host is not chosen yet.
+
+## Stopped here (25 Dec 2026, 3:30 AM IST)
+
+Shoyal asked for all work to stop. Nothing is running. Continue only when Shoyal says so.
+
+**Finished:** phases 0 to 3 and 6 to 11, except for the checks that need the trained U-Net. All code and
+docs are on `feature/rebuild-v2`. The web page is online at https://neuroscandx.vercel.app, but it cannot
+analyse scans until a backend is hosted.
+
+**Cut off: phase 5, U-Net training.** No run finished, so there is no U-Net model yet. The script saves a
+model only when a run ends, so these runs must start again from epoch 1.
+
+| Seed | Stopped after | Best Dice, all validation images | Best Dice, tumor images |
+|---|---|---|---|
+| 42 | epoch 48 | 0.839 (epoch 46) | 0.785 |
+| 43 | epoch 46 | 0.838 (epoch 46) | 0.785 |
+| 44 | not started | | |
+
+These numbers come from unfinished runs. Do not use them as results.
+
+**Not started:** evaluation of the whole system on validation images, the shortcut check on our own
+classifier, training of the second classifier, a check of the app with the real models, notebook 03 and
+the final test.
+
+**Only on the laptop (`D:\NeuroScanDX`), not on GitHub:**
+
+- `models/classifier/weights/best_model.pt`, the finished classifier. Copy it to a USB drive or private
+  cloud folder.
+- `runs/`, with the training logs and all six classifier runs.
+- `data/raw/`, which can be downloaded again.
+
+**Next step:** in Git Bash on the laptop:
+
+```bash
+cd /d/NeuroScanDX
+git switch feature/rebuild-v2 && git pull
+source .venv/Scripts/activate
+python -m models.segmenter.train
+```
+
+Before that, consider saving a checkpoint after every epoch, so that a stop no longer loses a run. After
+training, run these in order:
+
+```bash
+python -m models.evaluation.evaluate
+python -m models.evaluation.shortcuts
+python -m models.classifier.robust
+python -m models.evaluation.shortcuts --classifier models/classifier/weights/best_model_robust.pt --report docs/results/shortcuts_robust.json
+```
+
+The final test still needs Shoyal's approval.
