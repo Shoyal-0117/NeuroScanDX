@@ -82,3 +82,149 @@ the model from using image shape as a clue.
 The datasets are downloaded there, and `check_preprocessing` gave the same results as on Linux.
 
 **Next:** phase 3 (classifier training).
+
+## Phase 3: classifier training (25 Dec 2026)
+
+**Built:** `models/classifier/` (models, data loading, training, comparison), its tests, and
+[notebook 02](../notebooks/02_classification_train.ipynb) with the results.
+
+**How it works:** both networks start from ImageNet weights. First only the new last layer learns for
+3 epochs, then the whole network learns slowly. Training images get mild random mirroring, rotation,
+zoom, shift and brightness. Training stops after 8 epochs without improvement.
+
+**Why:** pretrained weights help because 3,283 images are few. Three seeds per model show whether a
+difference is real or luck.
+
+**Tools:** PyTorch and torchvision for the networks, scikit-learn for the scores, one RTX 4060 laptop.
+
+**Commands:** `python -m models.classifier.compare`
+
+**Results (validation, not test):**
+
+| Model | Mean macro-F1 of 3 runs | Spread | Parameters |
+|---|---|---|---|
+| **EfficientNet-B0** | **0.990** | 0.003 | 4.0 million |
+| ResNet18 | 0.985 | 0.003 | 11.2 million |
+
+EfficientNet-B0 wins. Its best run (seed 42) got 544 of 548 images right. One of the 4 mistakes is a
+meningioma called "no tumor" (image 01248). It matters most, because the outline step is then skipped.
+
+**Problems:** the gap between the models is small. The best epoch and the best run were chosen on these
+same images, so the scores are slightly optimistic. The shortcut check below also shows that this high
+score does not prove that the model looks at tumors.
+
+## Phase 4: final test (not run)
+
+The 1,000 test images are still untouched. The test runs once, after every model and setting is final,
+and only after Shoyal approves it. The code is ready and locked behind a flag:
+`python -m models.evaluation.evaluate --split test --final-test`.
+
+## Phase 6: Grad-CAM (25 Dec 2026)
+
+**Built:** `models/gradcam/gradcam.py`, written by hand, with tests.
+
+**Why:** it shows which areas raised the score of the predicted class. We wrote it ourselves because it
+is about 20 lines and easier to explain than a library call.
+
+**Results:** tests confirm that it does not change the prediction, and that it points at the deciding
+area of a small model whose right answer is known.
+
+**Problems:** the map is only 7×7, so it is coarse. It is not a tumor outline.
+
+## Phase 7: full pipeline (25 Dec 2026)
+
+**Built:** `backend/services/inference.py` and `rendering.py`.
+
+**How it works:** classify, explain with Grad-CAM, then run the U-Net only if a tumor is predicted. All
+maps are placed back onto the original image.
+
+**Why:** the pipeline knows nothing about the web, so the notebooks, tests and API use the same code.
+
+**Results:** tests cover a tumor, no tumor, low confidence, and the case where the classifier says tumor
+but the U-Net finds none. That last case shows a warning.
+
+## Phase 8: API (25 Dec 2026)
+
+**Built:** `backend/main.py` with `/health` and `/predict`, upload checks and a request limit.
+
+**Tools:** FastAPI, because it checks inputs and writes API documentation by itself. Pillow reads images.
+
+**Commands:** `uvicorn backend.main:app --reload`
+
+**Results:** all 3,831 training and validation images pass the upload check, while colour photos and
+documents are refused.
+
+**Problems:** the first check refused one real scan with a dark grey background, so the limit was
+raised. The check cannot tell MRI from CT.
+
+## Phase 9: web page (25 Dec 2026)
+
+**Built:** `frontend/`, one page to choose a scan, analyse it and read the result.
+
+**Tools:** React for the page, Vite to build it, Tailwind CSS for styling, Vitest for tests.
+
+**Commands:** in `frontend/`: `npm ci`, `npm run dev`, `npm run lint`, `npm test`, `npm run build`
+
+**Results:** 11 tests pass. We checked it in a browser at desktop and phone width, with no console errors
+and no sideways scrolling.
+
+**Problems:** the browser checks used stand-in models. The check with the trained models is still to do.
+
+## Shortcut check (25 Dec 2026)
+
+**Built:** `models/evaluation/shortcuts.py`, `hide_tumor.py` and `models/classifier/robust.py`.
+
+**Why:** the literature review found a [2026 audit of BRISC](https://github.com/MASOUD-AJUMS/brisc-shortcut-audit).
+It reports that 83% of its sampled no-tumor images were made without contrast agent, against 2% of
+tumor images, and that its models still said "tumor" in 94 to 97% of cases after the tumor was removed.
+So a model can score very well here without looking at any tumor.
+
+**Our first result:** a simple model that sees only how many pixels have each grey level, **with all
+tumor pixels left out**, separates tumor from no-tumor images with 96.7% balanced accuracy on our
+validation set. Guessing gives 50%. The shortcut is real in our data too.
+
+**What we test next:** whether our own classifier uses it, by painting over the tumor, and with LGG
+slices taken before and after contrast agent. We also train a second version with edited images, where
+hiding the tumor changes the label to "no tumor".
+
+**Commands:** `python -m models.evaluation.shortcuts`, `python -m models.classifier.robust`
+
+## Phase 10: error handling and security (25 Dec 2026)
+
+**Found and fixed:**
+
+| Gap | Fix |
+|---|---|
+| An upload that does not state its size could be of any length | Refused before it is read |
+| After a server error, the browser showed a connection error | The reply is now readable, without internal details |
+| Many large images at once could fill the memory | Two analyses run at a time, others wait |
+| Browsers could store a result | Replies are marked as not to be stored |
+
+**Already in place:** checks on size, file type and content, a request limit per address, one allowed
+website address, no stored uploads, and model files that cannot run code when loaded.
+
+**Results:** 116 Python and 11 web tests pass. `pip-audit` and `npm audit` found no known problems in our
+pinned packages.
+
+**Problems:** behind a hosting proxy, all visitors may share one address and so one request limit. Set
+uvicorn's `FORWARDED_ALLOW_IPS` for the chosen host. There is no login, which is fine for a demo.
+
+## Phase 11: Docker and hosting (25 Dec 2026)
+
+**Built:** `backend/Dockerfile`, `frontend/Dockerfile` and `docker-compose.yml`.
+
+**Why:** Docker packs the app with everything it needs, so it runs the same on any computer.
+
+**Commands:** `docker compose up --build`, then open http://localhost:5173
+
+**Results, on Linux with stand-in weights of the real size:** both containers work together in a browser.
+
+| Memory | Result |
+|---|---|
+| 512 MB | Stopped by the system, even with one 4-megapixel image at a time |
+| 2 GB, 2 CPU cores | Highest use 1.35 GB, with four 24-megapixel images at once. A normal slice takes 0.24 s |
+
+So the API needs at least 1 GB, better 2 GB. Free plans with 512 MB will not work.
+
+**Problems:** the trained weights are not on GitHub, so the API image must be built on the laptop. The
+backend host is not chosen yet.

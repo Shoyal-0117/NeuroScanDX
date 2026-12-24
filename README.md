@@ -6,7 +6,7 @@ what the model looked at.
 > **This is an academic demo, not a diagnostic tool.** Do not use it for medical decisions, and do not
 > upload real patient data.
 
-## How it will work
+## How it works
 
 1. You upload a PNG or JPG slice.
 2. A classifier predicts glioma, meningioma, pituitary tumor or no tumor.
@@ -16,8 +16,8 @@ what the model looked at.
 
 ## Status
 
-The project is being rebuilt on `feature/rebuild-v2`. Setup, dataset splits and preprocessing
-(phases 0 to 2) are done. There are no trained models, API or web pages yet. See the
+The project is being rebuilt on `feature/rebuild-v2`. The classifiers, API, web page and Docker files are
+built. U-Net training is running, and the final test has not been run. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 
@@ -47,6 +47,33 @@ python -m scripts.audit_datasets   # optional: repeat our checks
 
 The split lists are already in `data/splits/`. Do not run `make_splits` again unless the team agrees to
 change them.
+
+## Train
+
+Training needs an NVIDIA GPU to be practical. Finished runs are skipped if you repeat a command.
+
+```bash
+python -m models.classifier.compare     # ResNet18 against EfficientNet-B0, about 25 to 50 minutes
+python -m models.segmenter.train        # U-Net
+python -m models.evaluation.evaluate    # whole system on the validation images
+python -m models.evaluation.shortcuts   # does the classifier look at the tumor?
+```
+
+## Run the app
+
+It needs both weight files: `models/classifier/weights/best_model.pt` and
+`models/segmenter/weights/best_unet.pt`. They are not on GitHub.
+
+With Docker, run `docker compose up --build` and open http://localhost:5173. Without Docker, use two
+terminals:
+
+```bash
+uvicorn backend.main:app                # terminal 1, with .venv active
+cd frontend && npm ci && npm run dev    # terminal 2, needs Node.js 22
+```
+
+To change a setting, copy `.env.example` to `.env`. Run the tests with `pytest`, and with `npm test`
+inside `frontend/`.
 
 ## Folders
 

@@ -43,6 +43,10 @@ Most copies are mirrored left to right, so a file hash or perceptual hash misses
 from the BRISC paper, which says duplicates were removed before splitting, and from the Nickparvar
 page, which says version 2 has no train/test overlap.
 
+**We are not the first to report this.** A [2026 audit](https://github.com/MASOUD-AJUMS/brisc-shortcut-audit)
+found that 49.8% of BRISC test images likely share a patient with training. It used another method, so the
+numbers differ. The literature review lists more studies.
+
 **How we compare images:** each image is shrunk to 64×64 and compared with every other image by
 correlation, also mirrored and with the dark border cut away. We looked at sample pairs to choose the
 limits:
@@ -84,6 +88,10 @@ Created by `python -m scripts.make_splits` with seed 42.
 
 - **BRISC:** the authors cannot guarantee that a patient appears in only one split. Our scores must
   state this.
+- **Tumor and no-tumor images are different kinds of scan.** Most no-tumor images were made without
+  contrast agent. Grey levels outside the tumor already separate the two groups with 96.7% balanced
+  accuracy. A high score therefore does not prove that a model looks at tumors. See the shortcut check
+  in the [progress log](PROGRESS.md).
 - **BRISC and Nickparvar overlap:** BRISC was filtered from Nickparvar, so Nickparvar is not an
   independent test set.
 - **Nickparvar:** its own test set must not be used to judge a model trained on its training set.

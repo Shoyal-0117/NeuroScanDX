@@ -61,6 +61,7 @@ Each part has one job and a fixed input and output, so one part can change witho
 |---|---|
 | Test images also appear in training | Remove near-identical images from training before any run |
 | Model learns image size or borders, not tumors | Same preprocessing for all, check Grad-CAM and errors |
+| Model learns the kind of scan, not the tumor | Paint over the tumor and see if the answer changes, train with edited images |
 | User uploads something that is not an MRI | Basic check plus a low-confidence warning. Neither is perfect |
 | Confident wrong answer | Measure calibration and show the demo warning on the page |
 | Model file missing | API refuses to start with a clear message |

@@ -27,13 +27,27 @@ Tech stack additions, approved the same day:
 | Write U-Net and Grad-CAM by hand | Easier to explain in the viva than a library call |
 | Use Pillow and NumPy instead of OpenCV | They cover our resizing and overlays with one less dependency |
 
+## Chosen overnight on 25 Dec 2026, for Shoyal to review
+
+Shoyal allowed the build to continue overnight. These choices are easy to change.
+
+| Choice | Reason |
+|---|---|
+| Three seeds per model | One lucky run proves little |
+| U-Net: Dice + cross-entropy loss, Adam 0.001, batch 16, up to 80 epochs | Dice protects small tumors, cross-entropy keeps training stable |
+| Warn below 70% confidence | A round starting value, not tuned |
+| At most 20 requests a minute per address, and 2 analyses at a time | Protects a small server |
+| Refuse images without a dark background or with colour | Stops obvious non-scans |
+| Test a second classifier, trained on edited images | The shortcut check shows why it may be needed |
+
 ## Waiting for approval
 
 | Proposal | Reason |
 |---|---|
-| Choose the backend host in phase 11 | Free limits changed, see below |
+| One final test for the whole system, not one after phase 3 and another after phase 5 | Every choice must be final before the test images are seen |
+| Use the second classifier if it proves less dependent on shortcuts | A slightly lower score that comes from the tumor is worth more |
+| Backend host with at least 1 GB of memory | 512 MB was not enough in our test |
 
 **Hosting facts (25 Dec 2026):** Render's free service has
-[512 MB of RAM](https://render.com/pricing), which is probably too little for PyTorch and two models.
-Hugging Face now needs a [paid plan to create Docker Spaces](https://huggingface.co/docs/hub/spaces-overview).
-We will measure the app's real memory use before choosing.
+[512 MB of RAM](https://render.com/pricing). Hugging Face needs a
+[paid plan to create Docker Spaces](https://huggingface.co/docs/hub/spaces-overview).
