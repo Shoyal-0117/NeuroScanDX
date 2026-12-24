@@ -50,5 +50,5 @@ them. All 29 tests passed on Linux.
 **Problems:** BRISC has no patient IDs, so some patient overlap can remain. Kaggle limits repeated
 downloads, so the script asks you to wait and run it again when that happens.
 
-**Next:** approve and lock the splits, then phase 2 (shared preprocessing). It should keep each image's
+**Next:** the splits are approved and locked. Phase 2 is shared preprocessing. It should keep each image's
 proportions, because image shape differs by class.
