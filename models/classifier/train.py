@@ -9,7 +9,6 @@ Results go to runs/classifier/<arch>_seed<seed>/. The test set is never loaded h
 import argparse
 import copy
 import json
-import random
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -21,7 +20,7 @@ from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from torch import nn
 
 from backend.services.preprocessing import normalise
-from models.classifier.data import RAW_DIR, ROOT, SPLIT_DIR, augment, load_split
+from models.classifier.data import augment, load_split
 from models.classifier.model import (
     ARCHITECTURES,
     CLASS_NAMES,
@@ -29,6 +28,7 @@ from models.classifier.model import (
     get_head,
     save_checkpoint,
 )
+from models.common import RAW_DIR, ROOT, SPLIT_DIR, set_seed
 
 RUNS_DIR = ROOT / "runs" / "classifier"
 
@@ -47,14 +47,6 @@ class Config:
     fine_tune_lr: float = 1e-4
     weight_decay: float = 1e-4
     pretrained: bool = True
-
-
-def set_seed(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.backends.cudnn.benchmark = False
-    torch.backends.cudnn.deterministic = True
 
 
 @torch.inference_mode()

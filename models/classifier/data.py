@@ -1,19 +1,14 @@
 """Load the classification images and make small random changes to training batches."""
 
-import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
 import torch
-import torch.nn.functional as F
 
 from backend.services.preprocessing import CLASSIFIER_SIZE, decode_image, to_model_square
 from models.classifier.model import CLASS_NAMES
-
-ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = ROOT / "data" / "raw"
-SPLIT_DIR = ROOT / "data" / "splits"
+from models.common import RAW_DIR, SPLIT_DIR, move, random_grid, random_light
 
 
 def load_split(
@@ -35,31 +30,8 @@ def load_split(
 
 
 def augment(images: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
-    """Give each image its own mirror, rotation, zoom, shift, brightness and contrast.
+    """Randomly move and relight grey images from 0 to 255. Used for training only.
 
-    Takes and returns grey images from 0 to 255. Changes are mild, so the tumor stays visible.
-    Used for training only.
+    Changes are mild, so the tumor stays visible.
     """
-    count, device = len(images), images.device
-
-    def uniform(low: float, high: float) -> torch.Tensor:
-        return torch.rand(count, generator=generator).to(device) * (high - low) + low
-
-    angle = uniform(-10, 10) * math.pi / 180
-    zoom = uniform(0.9, 1.1)
-    mirror = torch.where(uniform(0, 1) < 0.5, -1.0, 1.0)
-    cos, sin = torch.cos(angle) * zoom, torch.sin(angle) * zoom
-    matrix = torch.stack(
-        [
-            torch.stack([cos * mirror, -sin, uniform(-0.05, 0.05)], dim=1),
-            torch.stack([sin * mirror, cos, uniform(-0.05, 0.05)], dim=1),
-        ],
-        dim=1,
-    )
-    grid = F.affine_grid(matrix, list(images.shape), align_corners=False)
-    moved = F.grid_sample(images.float(), grid, padding_mode="zeros", align_corners=False)
-
-    contrast = uniform(0.85, 1.15).view(-1, 1, 1, 1)
-    brightness = uniform(0.85, 1.15).view(-1, 1, 1, 1)
-    mean = moved.mean(dim=(1, 2, 3), keepdim=True)
-    return (((moved - mean) * contrast + mean) * brightness).clamp(0, 255)
+    return random_light(move(images, random_grid(images, generator)), generator)

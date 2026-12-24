@@ -12,9 +12,9 @@ import shutil
 from pathlib import Path
 from statistics import mean, stdev
 
-from models.classifier.data import ROOT
 from models.classifier.model import ARCHITECTURES
 from models.classifier.train import RUNS_DIR, Config, train
+from models.common import ROOT
 
 SEEDS = (42, 43, 44)
 BEST_MODEL = ROOT / "models" / "classifier" / "weights" / "best_model.pt"
