@@ -12,6 +12,8 @@ import shutil
 from pathlib import Path
 from statistics import mean, stdev
 
+import torch
+
 from models.classifier.model import ARCHITECTURES
 from models.classifier.train import RUNS_DIR, Config, train
 from models.common import ROOT
@@ -21,7 +23,11 @@ BEST_MODEL = ROOT / "models" / "classifier" / "weights" / "best_model.pt"
 REPORT = ROOT / "docs" / "results" / "classifier_validation.json"
 
 
-def get_result(config: Config, runs_dir: Path) -> dict:
+def get_result(
+    config: Config,
+    runs_dir: Path,
+    training_data: tuple[torch.Tensor, torch.Tensor] | None = None,
+) -> dict:
     """Reuse a finished run if it had exactly the same settings, otherwise train."""
     path = runs_dir / f"{config.arch}_seed{config.seed}" / "result.json"
     if path.exists():
@@ -29,7 +35,7 @@ def get_result(config: Config, runs_dir: Path) -> dict:
         if result["config"] == vars(config):
             print(f"{config.arch} seed {config.seed}: already finished")
             return result
-    return train(config, runs_dir)
+    return train(config, runs_dir, training_data=training_data)
 
 
 def choose_best(results: list[dict]) -> dict:

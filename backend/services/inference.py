@@ -13,6 +13,7 @@ from torch import nn
 from backend.services.preprocessing import (
     CLASSIFIER_SIZE,
     SEGMENTER_SIZE,
+    Frame,
     find_frame,
     prepare_image,
     restore_map,
@@ -77,11 +78,12 @@ class Pipeline:
             confidence=probabilities[best],
             probabilities=dict(zip(CLASS_NAMES, probabilities, strict=True)),
             heatmap=restore_map(heatmap.cpu().numpy(), frame).clip(0, 1),
-            mask=None if label == NO_TUMOR else self._outline_tumor(grey, frame),
+            mask=None if label == NO_TUMOR else self.outline_tumor(grey, frame),
         )
 
     @torch.inference_mode()
-    def _outline_tumor(self, grey: np.ndarray, frame) -> np.ndarray:
+    def outline_tumor(self, grey: np.ndarray, frame: Frame) -> np.ndarray:
+        """Run only the U-Net. `run_pipeline` calls this when the classifier predicts a tumor."""
         image = prepare_image(grey, SEGMENTER_SIZE, frame).unsqueeze(0).to(self.device)
         probability = self.segmenter(image).sigmoid()[0, 0].cpu().numpy()
         return restore_map(probability, frame) > THRESHOLD

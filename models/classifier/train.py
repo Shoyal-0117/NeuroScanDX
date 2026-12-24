@@ -140,7 +140,9 @@ def train(
     runs_dir: Path = RUNS_DIR,
     split_dir: Path = SPLIT_DIR,
     raw_dir: Path = RAW_DIR,
+    training_data: tuple[torch.Tensor, torch.Tensor] | None = None,
 ) -> dict:
+    """Train on the training split, or on `training_data` (uint8 images and labels) if given."""
     started = time.perf_counter()
     set_seed(config.seed)
     generator = torch.Generator().manual_seed(config.seed)
@@ -151,7 +153,7 @@ def train(
     # Removed first, so a stopped run can never look finished.
     (folder / "result.json").unlink(missing_ok=True)
 
-    train_images, train_labels, _ = load_split("train", split_dir, raw_dir)
+    train_images, train_labels = training_data or load_split("train", split_dir, raw_dir)[:2]
     val_images, val_labels, val_ids = load_split("val", split_dir, raw_dir)
     print(f"{config.arch} seed {config.seed} on {device}: {len(train_images)} training images")
 
