@@ -113,14 +113,23 @@ def _to_square(array: np.ndarray, frame: Frame) -> np.ndarray:
     return square
 
 
-def prepare_image(grey: np.ndarray, size: int, frame: Frame | None = None) -> torch.Tensor:
-    """Return a normalised tensor of shape (3, size, size). The grey channel is repeated."""
+def to_model_square(grey: np.ndarray, size: int, frame: Frame | None = None) -> torch.Tensor:
+    """Trim, pad and resize. Returns a uint8 tensor of shape (1, size, size)."""
     square = _to_square(grey, frame or find_frame(grey))
     resized = Image.fromarray(square).resize((size, size), Image.Resampling.BILINEAR)
-    pixels = torch.from_numpy(np.array(resized, dtype=np.float32) / 255)
-    mean = torch.tensor(IMAGENET_MEAN).view(3, 1, 1)
-    std = torch.tensor(IMAGENET_STD).view(3, 1, 1)
-    return (pixels.expand(3, size, size) - mean) / std
+    return torch.from_numpy(np.array(resized)).unsqueeze(0)
+
+
+def normalise(pixels: torch.Tensor) -> torch.Tensor:
+    """Turn 0-255 grey images (..., 1, H, W) into normalised model input (..., 3, H, W)."""
+    mean = torch.tensor(IMAGENET_MEAN, device=pixels.device).view(3, 1, 1)
+    std = torch.tensor(IMAGENET_STD, device=pixels.device).view(3, 1, 1)
+    return (pixels.float() / 255 - mean) / std
+
+
+def prepare_image(grey: np.ndarray, size: int, frame: Frame | None = None) -> torch.Tensor:
+    """Return a normalised tensor of shape (3, size, size). The grey channel is repeated."""
+    return normalise(to_model_square(grey, size, frame))
 
 
 def prepare_mask(mask: np.ndarray, size: int, frame: Frame) -> torch.Tensor:
