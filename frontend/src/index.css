@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+/* The page takes its color from the blue tint of X-ray film. Only the scan itself is black. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --color-film: #d3e0ea;
+  --color-sheet: #f2f6f9;
+  --color-ink: #10243a;
+  --color-faded: #45586b;
+  --color-line: #a9bccb;
+  --color-action: #0b5f73;
+  --color-caution: #ffe3a8;
+  --color-outline: #2dd4bf; /* same as MASK_COLOUR in backend/services/rendering.py */
+}
+
+body {
+  background: var(--color-film);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-action);
+  outline-offset: 3px;
+}
+
+/* A light bar moves down the scan while the model works. */
+.scan-line {
+  animation: scan 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes scan {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+    top: 50%;
+  }
+}

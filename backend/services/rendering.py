@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 MAX_SIDE = 1024  # keeps replies small. The analysis itself uses the full image
 
 MASK_COLOUR = (45, 212, 191)
-MASK_FILL_ALPHA = 90
+MASK_FILL_ALPHA = 45
 HEAT_COLOURS = np.array([[88, 28, 135], [219, 39, 119], [249, 115, 22], [253, 224, 71]])
 HEAT_MAX_ALPHA = 170
 
