@@ -15,14 +15,19 @@
 - BRISC's official 1,000 test images are kept for one final test. Validation comes from the other 5,000.
   For classification this replaces the earlier 70/15/15 rule.
 
-## Waiting for approval
+Tech stack additions, approved the same day:
 
-| Proposal | Reason |
+| Choice | Reason |
 |---|---|
 | Python 3.12 instead of 3.10+ | Current NumPy and scikit-learn releases need 3.12 |
 | Add Tailwind CSS | Quicker, consistent styling for one person |
 | Write U-Net and Grad-CAM by hand | Easier to explain in the viva than a library call |
 | Use Pillow and NumPy instead of OpenCV | They cover our resizing and overlays with one less dependency |
+
+## Waiting for approval
+
+| Proposal | Reason |
+|---|---|
 | Choose the backend host in phase 11 | Free limits changed, see below |
 | Remove training images that match a test image | Keeps the official test set unchanged and makes it fairer |
 
