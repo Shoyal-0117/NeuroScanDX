@@ -24,7 +24,7 @@ def is_ignored(path: str) -> bool:
         ".env",
         ".env.local",
         "kaggle.json",
-        "data/raw/brisc2025/image.jpg",
+        "data/raw/example/image.jpg",
         "data/processed/image.png",
         "models/classifier/weights/best_model.pt",
         "models/segmenter/weights/best_unet.pt",

@@ -14,6 +14,7 @@
 - BRISC 2025 is the main dataset for both models.
 - BRISC's official 1,000 test images are kept for one final test. Validation comes from the other 5,000.
   For classification this replaces the earlier 70/15/15 rule.
+- Training images that match a test image are removed. The test set stays as published.
 
 Tech stack additions, approved the same day:
 
@@ -29,7 +30,7 @@ Tech stack additions, approved the same day:
 | Proposal | Reason |
 |---|---|
 | Choose the backend host in phase 11 | Free limits changed, see below |
-| Remove training images that match a test image | Keeps the official test set unchanged and makes it fairer |
+| Strict cleaning at 0.95 similarity, giving 3,283 training images | Also removes likely same-patient slices. The lighter 0.98 limit would keep about 570 more images |
 
 **Hosting facts (25 Dec 2026):** Render's free service has
 [512 MB of RAM](https://render.com/pricing), which is probably too little for PyTorch and two models.

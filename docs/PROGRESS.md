@@ -26,8 +26,29 @@ by accident.
 readable without the chat.
 
 **Results:** BRISC downloads without a Kaggle login. The first look found 109 test images with a
-near-identical training image. Details are in [DATASETS.md](DATASETS.md).
+near-identical training image. Phase 1 raised this to 571, because the first look missed mirrored copies.
 
 **Problems:** BRISC's own test set is not cleanly separated from its training set.
 
 **Next:** approve the phase 1 plan, then audit, deduplicate and write the split files.
+
+## Phase 1: dataset audit and splits (25 Dec 2026)
+
+**Built:** download, audit and split scripts, their tests, the split lists in `data/splits/`, and a new
+data exploration notebook.
+
+**Why:** if test images also appear in training, a model can score well by memory. The splits must be
+fair before any training starts.
+
+**Commands:** `python -m scripts.download_data`, `python -m scripts.audit_datasets`,
+`python -m scripts.make_splits`, `pytest`
+
+**Results:** 571 of BRISC's 1,000 test images have a copy in training, mostly mirrored. After cleaning
+we have 3,283 training, 548 validation and 1,000 test images, and no similar images shared between
+them. All 29 tests passed on Linux.
+
+**Problems:** BRISC has no patient IDs, so some patient overlap can remain. Kaggle limits repeated
+downloads, so the script asks you to wait and run it again when that happens.
+
+**Next:** approve and lock the splits, then phase 2 (shared preprocessing). It should keep each image's
+proportions, because image shape differs by class.

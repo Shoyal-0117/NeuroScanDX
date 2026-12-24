@@ -16,8 +16,8 @@ what the model looked at.
 
 ## Status
 
-The project is being rebuilt on `feature/rebuild-v2`. Only the setup (phase 0) exists. There are no
-trained models, API or web pages yet. See the
+The project is being rebuilt on `feature/rebuild-v2`. The setup and dataset splits (phases 0 and
+1) are done. There are no trained models, API or web pages yet. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 
@@ -45,6 +45,16 @@ pytest
 ```
 
 Without an NVIDIA GPU, replace `cu132` with `cpu` in step 2.
+
+## Get the data
+
+```bash
+python -m scripts.download_data    # about 1.2 GB, no Kaggle login needed
+python -m scripts.audit_datasets   # optional: repeat our checks
+```
+
+The split lists are already in `data/splits/`. Do not run `make_splits` again unless the team agrees to
+change them.
 
 ## Folders
 
