@@ -17,7 +17,9 @@ what the model looked at.
 ## Status
 
 The project is being rebuilt on `feature/rebuild-v2`. Only the setup (phase 0) exists. There are no
-trained models, API or web pages yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
+trained models, API or web pages yet. See the
+[progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
+[way of working](docs/WORKFLOW.md).
 
 ## Set up on Windows (Git Bash)
 
@@ -64,4 +66,5 @@ Without an NVIDIA GPU, replace `cu132` with `cpu` in step 2.
 
 ## Team
 
-Shoyal Haldar and Ayaz Anwar, Inderprastha Engineering College. Shoyal is currently building all tracks.
+**Shoyal Haldar** (project owner, currently building all tracks) and Ayaz Anwar, Inderprastha
+Engineering College.

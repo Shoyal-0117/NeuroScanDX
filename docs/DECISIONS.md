@@ -9,6 +9,12 @@
 - U-Net takes 3×256×256 and returns 1 logit channel, then sigmoid with a 0.5 threshold.
 - Segmentation runs only if a tumor is predicted. Grad-CAM always runs.
 
+## Approved by Shoyal on 25 Dec 2026
+
+- BRISC 2025 is the main dataset for both models.
+- BRISC's official 1,000 test images are kept for one final test. Validation comes from the other 5,000.
+  For classification this replaces the earlier 70/15/15 rule.
+
 ## Waiting for approval
 
 | Proposal | Reason |
@@ -18,8 +24,7 @@
 | Write U-Net and Grad-CAM by hand | Easier to explain in the viva than a library call |
 | Use Pillow and NumPy instead of OpenCV | They cover our resizing and overlays with one less dependency |
 | Choose the backend host in phase 11 | Free limits changed, see below |
-| BRISC 2025 as the main dataset | Has all four classes and masks |
-| Keep BRISC's official test set | Comparable with published work. Changes the 70/15/15 rule |
+| Remove training images that match a test image | Keeps the official test set unchanged and makes it fairer |
 
 **Hosting facts (25 Dec 2026):** Render's free service has
 [512 MB of RAM](https://render.com/pricing), which is probably too little for PyTorch and two models.
