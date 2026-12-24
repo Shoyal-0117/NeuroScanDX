@@ -2,6 +2,9 @@
 
 import base64
 import io
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -103,9 +106,49 @@ def test_unexpected_error_reveals_nothing(scan):
     client = make_client()
     with client:
         client.app.state.pipeline.run_pipeline = lambda grey: 1 / 0
-        reply = send(client, scan)
+        reply = send(client, scan, headers={"Origin": ORIGIN})
     assert reply.status_code == 500
+    # Without this header the browser would hide the reply and report a connection error.
+    assert reply.headers["access-control-allow-origin"] == ORIGIN
     assert "division" not in reply.text and "Traceback" not in reply.text
+
+
+def test_upload_without_a_stated_size_is_refused():
+    def chunks():
+        yield b"endless"
+
+    with make_client() as client:
+        assert client.post("/predict", content=chunks()).status_code == 411
+
+
+def test_analyses_wait_for_a_free_slot(scan):
+    running, most = 0, 0
+    lock = threading.Lock()
+    with make_client(analyses_at_once=2) as client:
+        analyse = client.app.state.pipeline.run_pipeline
+
+        def slow(grey):
+            nonlocal running, most
+            with lock:
+                running += 1
+                most = max(most, running)
+            time.sleep(0.05)
+            with lock:
+                running -= 1
+            return analyse(grey)
+
+        client.app.state.pipeline.run_pipeline = slow
+        with ThreadPoolExecutor(6) as pool:
+            replies = list(pool.map(lambda _: send(client, scan), range(6)))
+    assert [reply.status_code for reply in replies] == [200] * 6
+    assert most == 2
+
+
+def test_replies_are_not_stored_by_browsers(scan):
+    with make_client() as client:
+        headers = send(client, scan).headers
+    assert headers["cache-control"] == "no-store"
+    assert headers["x-content-type-options"] == "nosniff"
 
 
 def test_only_the_frontend_origin_is_allowed(scan):

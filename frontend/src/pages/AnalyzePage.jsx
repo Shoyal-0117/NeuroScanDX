@@ -57,7 +57,7 @@ export default function AnalyzePage() {
       setResult(reply);
       setStatus("done");
       // With no tumor there is no outline, so start with the heatmap.
-      if (!reply.mask_png) setLayers({ outline: false, heatmap: true });
+      if (!reply.tumor_share) setLayers({ outline: false, heatmap: true });
     } catch (error) {
       if (controller.signal.aborted) return;
       setProblem(error.message);
@@ -83,7 +83,7 @@ export default function AnalyzePage() {
           )}
           {result && (
             <LayerControls
-              hasOutline={Boolean(result.mask_png)}
+              hasOutline={result.tumor_share > 0}
               layers={layers}
               onChange={setLayers}
             />

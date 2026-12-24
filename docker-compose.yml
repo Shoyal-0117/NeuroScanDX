@@ -1,0 +1,19 @@
+# The whole demo on one computer:  docker compose up --build
+# Then open http://localhost:5173
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      FRONTEND_ORIGIN: http://localhost:5173
+
+  web:
+    build: frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy

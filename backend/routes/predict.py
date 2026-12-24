@@ -23,8 +23,10 @@ def predict(request: Request, file: UploadFile) -> Prediction:
         raise HTTPException(429, "Too many requests. Please wait a minute.")
 
     # One extra byte is enough to see that the file is over the limit.
-    grey = validate_upload(file.file.read(MAX_BYTES + 1))
-    result = request.app.state.pipeline.run_pipeline(grey)
+    data = file.file.read(MAX_BYTES + 1)
+    with request.app.state.analysis_slots:
+        grey = validate_upload(data)
+        result = request.app.state.pipeline.run_pipeline(grey)
 
     warnings = []
     if result.low_confidence:

@@ -15,3 +15,4 @@ class Settings(BaseSettings):
     device: str = "cpu"
     frontend_origin: str = "http://localhost:5173"
     requests_per_minute: int = 20
+    analyses_at_once: int = 2

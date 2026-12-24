@@ -1,0 +1,6 @@
+# Send only what the API image needs.
+*
+!backend
+!models
+**/__pycache__
+**/.env
