@@ -78,4 +78,7 @@ the model from using image shape as a clue.
 
 **Problems:** some shape information remains, because heads differ in shape between views.
 
-**Next:** finish the laptop setup, then phase 3 (classifier training).
+**Laptop check:** on Shoyal's Windows laptop (Python 3.12.10, RTX 4060 with 8 GB), all 53 tests passed.
+The datasets are downloaded there, and `check_preprocessing` gave the same results as on Linux.
+
+**Next:** phase 3 (classifier training).
