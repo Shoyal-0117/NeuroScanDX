@@ -4,28 +4,62 @@ import base64
 import io
 import threading
 import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from sqlalchemy.orm import Session
 
 from backend.config import Settings
+from backend.database import User
 from backend.main import create_app
 from backend.services.inference import Pipeline
+from backend.services.passwords import hash_password
 from backend.services.rate_limit import RateLimiter
 from tests.test_inference import FakeClassifier, FakeSegmenter
 
+PASSWORD = "correct horse battery"
 ORIGIN = "http://localhost:5173"
 GLIOMA, NO_TUMOR, UNSURE = [4.0, 0, 0, 0], [0, 0, 4.0, 0], [0.5, 0, 0, 0]
 
 
-def make_client(logits=GLIOMA, bias=-1.5, **settings) -> TestClient:
+@contextmanager
+def make_client(logits=GLIOMA, bias=-1.5, signed_in=True, **settings) -> Iterator[TestClient]:
+    """A running API with its own empty database, by default used by an approved radiologist."""
     pipeline = Pipeline(FakeClassifier([float(x) for x in logits]), FakeSegmenter(bias))
-    return TestClient(
-        create_app(Settings(_env_file=None, **settings), pipeline), raise_server_exceptions=False
-    )
+    with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        settings = {"database_url": f"sqlite:///{Path(folder).as_posix()}/test.db", **settings}
+        app = create_app(Settings(_env_file=None, **settings), pipeline)
+        with TestClient(app, raise_server_exceptions=False) as client:
+            if signed_in:
+                add_person(client, "Reader")
+                log_in(client, "Reader")
+            yield client
+
+
+def add_person(client: TestClient, name: str, role="radiologist", status="approved") -> None:
+    with Session(client.app.state.engine) as database:
+        person = User(
+            name=name,
+            email=f"{name.lower()}@example.com",
+            password_hash=hash_password(PASSWORD),
+            role=role,
+            status=status,
+            institution="Demo Hospital",
+        )
+        database.add(person)
+        database.commit()
+
+
+def log_in(client: TestClient, name: str, password=None):
+    body = {"email": f"{name}@example.com", "password": password or PASSWORD}
+    return client.post("/account/login", json=body)
 
 
 @pytest.fixture
@@ -103,8 +137,7 @@ def test_bad_files_give_400_with_a_plain_message():
 
 
 def test_unexpected_error_reveals_nothing(scan):
-    client = make_client()
-    with client:
+    with make_client() as client:
         client.app.state.pipeline.run_pipeline = lambda grey: 1 / 0
         reply = send(client, scan, headers={"Origin": ORIGIN})
     assert reply.status_code == 500
@@ -158,6 +191,7 @@ def test_only_the_frontend_origin_is_allowed(scan):
         blocked = send(client, scan, headers={"Origin": "http://evil.example"})
     assert allowed.headers["access-control-allow-origin"] == ORIGIN
     assert error.headers["access-control-allow-origin"] == ORIGIN
+    assert blocked.status_code == 403
     assert "access-control-allow-origin" not in blocked.headers
 
 

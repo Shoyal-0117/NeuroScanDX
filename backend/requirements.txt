@@ -8,3 +8,4 @@ pydantic-settings==2.16.4
 python-multipart==0.0.37
 pillow==13.0.0
 numpy==2.5.5
+sqlalchemy==2.1.10

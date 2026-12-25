@@ -11,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.config import Settings
-from backend.routes import health, predict
+from backend.database import open_database
+from backend.routes import accounts, admin, health, log, predict
 from backend.schemas.prediction import DISCLAIMER
 from backend.services.inference import Pipeline
 from backend.services.preprocessing import InvalidImageError
@@ -20,6 +21,7 @@ from backend.services.validation import MAX_BYTES
 
 logger = logging.getLogger("uvicorn.error")
 
+LOGIN_TRIES_PER_MINUTE = 10
 FORM_OVERHEAD = 10_000  # bytes that a form adds around the file
 
 
@@ -33,15 +35,23 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         app.state.pipeline = pipeline or Pipeline.from_files(
             settings.classifier_path, settings.segmenter_path, settings.device
         )
+        app.state.engine = open_database(settings.database_url)
         yield
+        app.state.engine.dispose()
 
     app = FastAPI(title="NeuroScanDX", description=DISCLAIMER, lifespan=lifespan)
+    app.state.settings = settings
+    app.state.login_limiter = RateLimiter(LOGIN_TRIES_PER_MINUTE)
     app.state.rate_limiter = RateLimiter(settings.requests_per_minute)
     # Others wait for their turn. This keeps memory use predictable on a small server.
     app.state.analysis_slots = threading.Semaphore(settings.analyses_at_once)
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
+        # A browser always names the website a form comes from. Refuse other websites.
+        origin = request.headers.get("origin")
+        if request.method != "GET" and origin and origin != settings.frontend_origin:
+            return JSONResponse({"detail": "This website may not use the API."}, 403)
         # Refused from the header, before the server reads the whole body.
         length = request.headers.get("content-length")
         if length is None and request.method == "POST":
@@ -62,6 +72,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
+        allow_credentials=True,  # lets the page send the login cookie
         allow_methods=["GET", "POST"],
     )
 
@@ -71,10 +82,17 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
-        return JSONResponse({"detail": "Send one image in the form field 'file'."}, 400)
+        if request.url.path == "/predict":
+            return JSONResponse({"detail": "Send one image in the form field 'file'."}, 400)
+        # Name the fields only. The values could contain a password.
+        fields = [str(problem["loc"][-1]).replace("_", " ") for problem in error.errors()]
+        return JSONResponse({"detail": f"Please check: {', '.join(fields)}."}, 400)
 
     app.include_router(health.router)
+    app.include_router(accounts.router)
     app.include_router(predict.router)
+    app.include_router(log.router)
+    app.include_router(admin.router)
     return app
 
 
