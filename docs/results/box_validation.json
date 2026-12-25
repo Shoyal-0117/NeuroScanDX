@@ -1,0 +1,71 @@
+{
+  "split": "validation",
+  "images": "all validation scans with a tumor",
+  "classifier": "best_model_robust.pt",
+  "segmenter": "best_unet.pt",
+  "notes": {
+    "iou": "Largest predicted box (with the app's 1.5% margin) against the tight box around the true mask",
+    "same_margin": "The same margin is added to the true box",
+    "good_match": "IoU of at least 0.5 with the same margin on both boxes",
+    "boxes_miss_tumor": "None of the scan's boxes contains a true tumor pixel",
+    "base": "IoU values, misses and good matches cover only scans with a box"
+  },
+  "all": {
+    "scans": 398,
+    "with_box": 393,
+    "without_box": 5,
+    "several_boxes": 46,
+    "boxes_miss_tumor": 5,
+    "boxes_miss_tumor_label_right_no_warning": 5,
+    "iou_mean": 0.5975,
+    "iou_median": 0.6479,
+    "iou_same_margin_mean": 0.7524,
+    "iou_same_margin_median": 0.8454,
+    "good_match_count": 333,
+    "good_match_share": 0.8473
+  },
+  "by_class": {
+    "glioma": {
+      "scans": 138,
+      "with_box": 136,
+      "without_box": 2,
+      "several_boxes": 35,
+      "boxes_miss_tumor": 4,
+      "boxes_miss_tumor_label_right_no_warning": 4,
+      "iou_mean": 0.5181,
+      "iou_median": 0.5668,
+      "iou_same_margin_mean": 0.6321,
+      "iou_same_margin_median": 0.7028,
+      "good_match_count": 98,
+      "good_match_share": 0.7206
+    },
+    "meningioma": {
+      "scans": 142,
+      "with_box": 140,
+      "without_box": 2,
+      "several_boxes": 3,
+      "boxes_miss_tumor": 0,
+      "boxes_miss_tumor_label_right_no_warning": 0,
+      "iou_mean": 0.6981,
+      "iou_median": 0.732,
+      "iou_same_margin_mean": 0.8674,
+      "iou_same_margin_median": 0.909,
+      "good_match_count": 134,
+      "good_match_share": 0.9571
+    },
+    "pituitary": {
+      "scans": 118,
+      "with_box": 117,
+      "without_box": 1,
+      "several_boxes": 8,
+      "boxes_miss_tumor": 1,
+      "boxes_miss_tumor_label_right_no_warning": 1,
+      "iou_mean": 0.5694,
+      "iou_median": 0.6103,
+      "iou_same_margin_mean": 0.7547,
+      "iou_same_margin_median": 0.8211,
+      "good_match_count": 101,
+      "good_match_share": 0.8632
+    }
+  }
+}
