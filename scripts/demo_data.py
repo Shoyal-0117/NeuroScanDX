@@ -94,6 +94,7 @@ def add_demo_data(database: Session, pipeline: Pipeline, images: dict, password:
             database.add(clinic)
         clinics[number] = clinic
 
+    password_hash = hash_password(password)  # one password for all, so one hash is enough
     people = {}
     for mail, name, role, clinic_number, manages, status in PEOPLE:
         user = database.scalar(select(User).where(User.email == mail + MAIL))
@@ -101,6 +102,7 @@ def add_demo_data(database: Session, pipeline: Pipeline, images: dict, password:
             clinic = clinics.get(clinic_number)
             user = User(
                 email=mail + MAIL,
+                password_hash=password_hash,
                 name=name,
                 role=role,
                 id_number=f"{MARK}{mail.upper()}",
@@ -112,7 +114,7 @@ def add_demo_data(database: Session, pipeline: Pipeline, images: dict, password:
             database.add(user)
             database.flush()  # the log needs the number of this account
             write_log(database, Action.SIGNED_UP, user)
-        user.password_hash = hash_password(password)
+        user.password_hash = password_hash
         people[mail] = user
     database.flush()
 
