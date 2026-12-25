@@ -59,7 +59,7 @@ goto wait
 :ready
 echo.
 echo Ready. Opening http://localhost:5173
-echo To stop the demo, close the windows "NeuroScanDX API" and "NeuroScanDX page".
+echo To stop the demo, close its two windows: "NeuroScanDX API" and the one that says VITE.
 if not "%1"=="--no-browser" start "" http://localhost:5173
 exit /b 0
 
