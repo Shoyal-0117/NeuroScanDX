@@ -1,27 +1,114 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
-/* The page takes its color from the blue tint of X-ray film. Only the scan itself is black. */
+/* A dim reading room, like the ones where radiologists work. The scan itself always sits on black. */
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
-  --color-film: #d3e0ea;
-  --color-sheet: #f2f6f9;
-  --color-ink: #10243a;
-  --color-faded: #45586b;
-  --color-line: #a9bccb;
-  --color-action: #0b5f73;
-  --color-caution: #ffe3a8;
-  --color-outline: #2dd4bf; /* same as MASK_COLOUR in backend/services/rendering.py */
+  --color-room: #1b2530;
+  --color-panel: #233140;
+  --color-raised: #2c3d4e;
+  --color-line: #3d5165;
+  --color-ink: #e4ebf1;
+  --color-soft: #b4c3d0;
+  --color-action: #5cc8e8;
+  --color-on-action: #0b1a26;
+  --color-bar: #7d93a6;
+  --color-good: #7fd6a4;
+  --color-bad: #ff9d8f;
+  --color-caution: #f3c969;
+  --color-on-caution: #2d2200;
 }
 
-body {
-  background: var(--color-film);
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-room: #e3eaf0;
+  --color-panel: #ffffff;
+  --color-raised: #eff4f8;
+  --color-line: #bccad6;
+  --color-ink: #14222e;
+  --color-soft: #495e70;
+  --color-action: #0a6a8c;
+  --color-on-action: #ffffff;
+  --color-bar: #6f8698;
+  --color-good: #146c3c;
+  --color-bad: #a92f1f;
+}
+
+/* Controls on the black viewer keep their dark colors in light mode. */
+.on-black {
+  --color-panel: #233140;
+  --color-ink: #e4ebf1;
+  --color-soft: #b4c3d0;
+  --color-action: #5cc8e8;
+  --color-on-action: #0b1a26;
+  --color-bar: #7d93a6;
   color: var(--color-ink);
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-action);
-  outline-offset: 3px;
+@layer base {
+  body {
+    background: var(--color-room);
+    color: var(--color-ink);
+    font-size: 17px;
+  }
+
+  h1 {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-action);
+    outline-offset: 2px;
+  }
+}
+
+@utility btn {
+  display: inline-block;
+  min-height: 48px;
+  cursor: pointer;
+  border: 1px solid var(--color-action);
+  background: var(--color-action);
+  padding: 10px 22px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-on-action);
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+@utility btn-quiet {
+  border-color: var(--color-bar);
+  background: transparent;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+@utility btn-small {
+  min-height: 40px;
+  padding: 6px 14px;
+}
+
+@utility text-link {
+  cursor: pointer;
+  color: var(--color-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* A light bar moves down the scan while the model works. */

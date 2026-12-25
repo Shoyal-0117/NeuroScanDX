@@ -54,6 +54,7 @@ class ClinicInfo(BaseModel):
     id: int
     name: str
     registration_number: str
+    registered_by: str
     status: str
     created_at: UtcTime
 

@@ -487,4 +487,35 @@ functions on 32-bit images such as TIFF. This app does not use ImageMath and acc
 **Limits:** there is no password reset and no email check yet. PDF names in Hindi or other non-Latin letters
 appear as question marks.
 
-**Next:** Shoyal approves the design, then the new pages are built.
+**Next:** Shoyal approved the design in Figma, so the new pages come next.
+
+## 25 Dec 2026: new web pages in the approved design
+
+**What:** ten pages in the "dark reading room" design, with a light mode switch: home, sign up, log in,
+waiting for approval, analyze, result with PDF download, history, my clinic, admin and about the model.
+
+**Why:** Shoyal approved the
+[Figma draft](https://www.figma.com/design/4MmUZBTTHOGy8u5Ut8pylY) and asked for both modes.
+
+**How it works:**
+
+- The page name is in the address after `#`, for example `#/history`. This needs no router library and works
+  on any host for static files.
+- The menu shows only what an account may use. The server checks every permission again, because a menu can be
+  changed in the browser.
+- A scan is analyzed as soon as it is chosen. The last 8 scans stay in the browser tab for comparison, and are
+  gone after log out or reload.
+- The scan always sits on black, also in light mode, because dark surroundings make grey tones easier to judge.
+- On a phone, each table row becomes a small block, and the menu says "About", so nothing is cut off.
+
+**Commands:** `npm run lint`, `npm test` and `npm run build` in `frontend/`.
+
+**Results:** 30 page tests pass. In a real browser with the real API, a radiologist signed up with a clinic,
+an admin approved both, and the radiologist analyzed a scan, downloaded the PDF and saw the log. That run used
+stand-in models. The API container was also tested with untrained stand-in weights: the database works
+without root rights, and accounts and the log survive replacing the container.
+
+**Problem:** on a slow start the page is ready before the API, because loading PyTorch takes a while. The page
+then says that it cannot reach the server.
+
+**Next:** test everything with the trained models on Shoyal's laptop, then choose a host.
