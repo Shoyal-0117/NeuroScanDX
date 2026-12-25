@@ -544,3 +544,21 @@ there is no box. SciPy finds the regions, so it is now a requirement of the API 
 size, and in the PDF.
 
 **Limits:** the box is only as good as the outline. The tag names the predicted type, which can be wrong.
+
+### How good is the box?
+
+Checked on the laptop with the trained models, on the 398 validation scans that have a tumor. The test images
+were not used. "Good match" means that the main box and the box around the true outline overlap by at least
+50% (intersection over union, with the same margin on both).
+
+| | Good match |
+|---|---|
+| Meningioma | 96% |
+| Pituitary | 86% |
+| Glioma | 72% |
+| All | about 85% |
+
+- 393 scans got a box and 5 got none. 46 got more than one box, mostly gliomas.
+- **In 5 scans every box missed the tumor** (4 gliomas, 1 pituitary), although the type was right.
+- The page gave no warning in those cases. The page, the PDF and "About the model" now say that the outline
+  and box can be in the wrong place.

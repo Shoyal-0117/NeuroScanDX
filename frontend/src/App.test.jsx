@@ -199,6 +199,7 @@ test("marks the tumor with a labelled box in a second image", async () => {
   const { user } = await analyze(reply(TUMOR));
   const image = await screen.findByRole("img", { name: /box around the predicted glioma/i });
   expect(within(image).getByText("Glioma")).toBeInTheDocument();
+  expect(screen.getByText(/can be in the wrong place/)).toBeInTheDocument();
   expect(image.querySelector("rect")).toHaveAttribute("width", "40");
   await user.click(screen.getByRole("button", { name: "Tumor box" }));
   expect(image).not.toBeInTheDocument();

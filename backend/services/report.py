@@ -17,7 +17,8 @@ from backend.services.rendering import render_heatmap, render_mask, render_scan
 LIMITS = (
     "How far to trust this: in our final test on 1,000 images from one dataset, the system called "
     '16 of 860 tumors "no tumor". It may fail on scans from other sources. The heatmap shows what '
-    "influenced the answer. It does not mark the tumor."
+    "influenced the answer. It does not mark the tumor. The outline and box are the model's "
+    "estimate and can be in the wrong place, even when the tumor type is right."
 )
 TEAL, INK, GREY, LINE = (11, 107, 124), (19, 42, 58), (77, 100, 116), (213, 224, 231)
 NEON = (57, 255, 20)

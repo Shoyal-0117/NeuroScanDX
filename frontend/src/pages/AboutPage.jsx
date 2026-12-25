@@ -10,6 +10,7 @@ const RESULTS = [
 const LIMITS = [
   'It called 16 of 860 tumors "no tumor". All 16 were meningiomas.',
   "It can be very confident and still wrong.",
+  "The outline and box can be in the wrong place, even when the tumor type is right. In 5 of 398 validation scans with a tumor, the box missed it completely.",
   "All test images come from one dataset. Results on scans from other hospitals will probably be worse.",
   "It sees one slice, not a whole scan, and no patient history.",
 ];
