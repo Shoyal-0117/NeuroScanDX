@@ -1,11 +1,13 @@
 import { useTheme } from "../hooks/useTheme.js";
+import { SiteIcon } from "./Logo.jsx";
 
 export default function Header({ menu, page, account, onLogOut }) {
   const [theme, setTheme] = useTheme();
   const isLight = theme === "light";
   return (
     <header className="flex flex-wrap items-center bg-panel px-4 lg:px-6">
-      <a href="#/home" className="mr-auto py-3 text-[21px] font-bold lg:mr-7">
+      <a href="#/home" className="mr-auto flex items-center gap-2 py-2 text-[19px] font-bold sm:text-[21px] lg:mr-7">
+        <SiteIcon className="h-9 w-auto" />
         NeuroScanDX
       </a>
       <nav
@@ -31,7 +33,7 @@ export default function Header({ menu, page, account, onLogOut }) {
           </a>
         ))}
       </nav>
-      <div className="flex items-center gap-4 lg:ml-auto">
+      <div className="flex items-center gap-2.5 sm:gap-4 lg:ml-auto">
         {account && <span className="text-soft max-lg:hidden">{account.name}</span>}
         {account ? (
           <button type="button" className="text-link" onClick={onLogOut}>
@@ -46,6 +48,7 @@ export default function Header({ menu, page, account, onLogOut }) {
           type="button"
           role="switch"
           aria-checked={isLight}
+          aria-label="Light mode"
           className="flex cursor-pointer items-center gap-2 py-2 text-soft"
           onClick={() => setTheme(isLight ? "dark" : "light")}
         >
@@ -56,7 +59,9 @@ export default function Header({ menu, page, account, onLogOut }) {
               className={`block size-5 rounded-full transition-transform motion-reduce:transition-none ${isLight ? "translate-x-5 bg-white" : "bg-ink"}`}
             />
           </span>
-          Light mode
+          <span>
+            Light<span className="max-sm:hidden"> mode</span>
+          </span>
         </button>
       </div>
     </header>

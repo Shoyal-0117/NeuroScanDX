@@ -79,6 +79,8 @@ beforeEach(() => localStorage.clear());
 test("a visitor sees the home page, the demo notice and no private menu", async () => {
   await openApp(null, {}, "home");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/second look/i);
+  expect(screen.getByRole("link", { name: "NeuroScanDX" })).toBeInTheDocument();
+  expect(screen.getAllByAltText(/NeuroScanDX logo/)[0]).toBeInTheDocument();
   expect(screen.getByText(/not a diagnostic tool/i)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "History" })).not.toBeInTheDocument();
 });

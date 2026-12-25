@@ -1,4 +1,4 @@
-import HeadOutline from "../components/HeadOutline.jsx";
+import { SiteLogo } from "../components/Logo.jsx";
 
 const FACTS = [
   [
@@ -37,8 +37,8 @@ export default function HomePage() {
             </a>
           </div>
         </div>
-        <div className="grid place-items-center bg-black max-lg:aspect-square">
-          <HeadOutline className="h-3/5 max-h-100" />
+        <div className="grid items-end justify-items-center bg-panel px-6 pt-10 lg:pt-14">
+          <SiteLogo className="w-full max-w-65 lg:max-w-115" />
         </div>
       </div>
       <div className="bg-panel">

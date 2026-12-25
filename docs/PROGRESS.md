@@ -586,3 +586,16 @@ display flaws are fixed: "over 99.9%" broke onto two lines, and the admin tabs d
 
 **Not tested:** the complete Docker build on the laptop, other browsers than Chromium and Edge, a real phone,
 and scans from other hospitals.
+
+## 25 Dec 2026: logo
+
+**What:** the simple head is in front of the site name and in the browser tab. The detailed head with NSDX on the
+collar fills the right side of the home page.
+
+**Why:** Shoyal supplied both pictures and asked for an invisible background.
+
+**How:** the white around the heads is now transparent. The white shirt and collar stay, because the dark
+letters would vanish without them. The head's dark teal is hard to see on the dark page, so dark mode has a
+brighter version. Both pictures were also made smaller, from about 1 MB to under 70 KB each.
+
+**Decision:** the home page shows the logo, so no dataset image has to go to GitHub.

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
+@custom-variant light (:root[data-theme="light"] &);
+
 /* A dim reading room, like the ones where radiologists work. The scan itself always sits on black. */
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
