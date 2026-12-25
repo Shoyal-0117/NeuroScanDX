@@ -51,7 +51,7 @@ Shoyal allowed the build to continue overnight. These choices are easy to change
 
 | Proposal | Reason |
 |---|---|
-| Use the second classifier if it proves less dependent on shortcuts | A slightly lower score that comes from the tumor is worth more |
+| Freeze the improved classifier (seed 43) and the U-Net (seed 43) for the final test | Same validation score as the first classifier, but it reacts to the tumor. In use since 25 Dec, can still be changed until the freeze |
 | Backend host with at least 1 GB of memory | 512 MB was not enough in our test |
 
 **Hosting facts (25 Dec 2026):** Render's free service has

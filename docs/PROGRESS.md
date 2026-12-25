@@ -372,5 +372,6 @@ so a slice without a visible one is not a healthy scan. LGG is the harder and fa
 
 **Commands:** `python -m models.evaluation.shortcuts`, `python -m models.classifier.robust`
 
-**Next:** Shoyal chooses the main classifier. The code is set up for the improved one, as recommended. Then
-repeat the system evaluation, check the app with real models, and run the final test once.
+**Next:** we continue with the improved classifier. The first one is kept, and Shoyal can still switch until
+the models are frozen. Then repeat the system evaluation, check the app with the real models, and run the
+final test once.
