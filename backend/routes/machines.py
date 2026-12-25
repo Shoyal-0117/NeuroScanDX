@@ -76,7 +76,7 @@ def send_test_scan(
         raise HTTPException(429, "Too many requests. Please wait a minute.")
     receiver_name = machine.receiver_name
     database.commit()  # let go of the database, because the receiver is about to write to it
-    slices = make_scan([read_picture(path) for path in pictures], "DEMO-001", "Demo Patient")
+    slices = make_scan([read_picture(path) for path in pictures], "TEST-001", "Demo Patient")
     host = "127.0.0.1" if settings.dicom_host == "0.0.0.0" else settings.dicom_host
     try:
         replies = send(slices, receiver_name, host, settings.dicom_port)

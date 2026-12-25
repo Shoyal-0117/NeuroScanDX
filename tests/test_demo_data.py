@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.database import Base
+from backend.database import Base, Clinic, User
 from scripts.demo_data import IMAGE_LIST, MAIL, add_demo_data, find_images, remove_demo_data
 from tests.test_api import PASSWORD, add_person, log_in, make_client
 from tests.test_patients import save
@@ -62,6 +62,25 @@ def test_running_twice_adds_nothing_and_removing_keeps_everything_else(images):
         after = count_rows(client)
         assert client.get("/patients").json()["total"] == 1
     assert after == before
+
+
+def test_removing_spares_real_accounts_and_patients(images):
+    with make_client(signed_in=False) as client:
+        add_person(client, "Boss", role="admin")
+        add_person(client, "Real")
+        fill(client, images)
+        with Session(client.app.state.engine) as database:
+            real = database.scalar(select(User).where(User.name == "Real"))
+            real.clinic = database.scalar(select(Clinic))
+            database.commit()
+        log_in(client, "Boss")
+        assert save(client, number="DEMO-900", name="My Patient").status_code == 201
+        reports = client.get("/patients/9").json()["reports"]
+        assert reports[0]["analyzed_by"] == "Demo script (radiologist)"
+        with Session(client.app.state.engine) as database:
+            remove_demo_data(database)
+        assert [one["name"] for one in client.get("/patients").json()["patients"]] == ["My Patient"]
+        assert log_in(client, "Real").json()["clinic"] is None
 
 
 def test_only_validation_images_are_used():

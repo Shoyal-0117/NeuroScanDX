@@ -6,7 +6,7 @@
 The patients and people do not exist. The scans are validation images of our dataset, and the
 results are the model's real answers for them. The scans in one record come from different people.
 Running it again adds nothing twice, but gives the demo accounts a new password. Your own accounts,
-patients and log lines are never changed.
+patients and log lines are never changed. Only what someone saved inside a demo clinic goes with it.
 """
 
 import argparse
@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.config import ROOT, Settings
@@ -158,6 +158,11 @@ def add_patient(
         upload = read_upload(data)
         analyses.append((date.fromisoformat(day), data, upload, pipeline.run_pipeline(upload.grey)))
 
+    # Never claim in a report or in the log that a real person did this.
+    is_demo = owner.email.endswith(MAIL)
+    script = User(name="Demo script", role=Role.RADIOLOGIST, institution="Invented data")
+    analyst = owner if is_demo else script
+
     patient = Patient(
         number=number,
         name=name,
@@ -178,9 +183,9 @@ def add_patient(
         )
         fingerprint = hashlib.sha256(data).hexdigest()
         report, _ = add_report(
-            database, owner, patient, details, upload, result, fingerprint, pipeline.version
+            database, analyst, patient, details, upload, result, fingerprint, pipeline.version
         )
-        if owner.email.endswith(MAIL):  # never claim in the log that a real person did this
+        if is_demo:
             write_log(database, Action.REPORT_SAVED, owner, f"Report {report.id}")
         database.refresh(patient, ["reports"])
     database.commit()
@@ -196,7 +201,8 @@ def remove_demo_data(database: Session) -> None:
         or_(
             Patient.clinic_id.in_(clinics),
             Patient.owner_id.in_(people),
-            Patient.number.startswith(MARK),
+            # In a real account, only the patients that this script makes.
+            and_(Patient.number.startswith(MARK), Patient.name.in_([row[0] for row in PATIENTS])),
         )
     )
     for patient in database.scalars(patients).all():
@@ -205,11 +211,15 @@ def remove_demo_data(database: Session) -> None:
     # The order matters: first what points to a clinic or a person, then those themselves.
     for table in (IncomingScan, Machine):
         database.execute(delete(table).where(table.clinic_id.in_(clinics)))
-    database.execute(
-        delete(LogEntry).where(or_(LogEntry.clinic_id.in_(clinics), LogEntry.user_id.in_(people)))
-    )
+    from_machines = and_(LogEntry.clinic_id.in_(clinics), LogEntry.user_id.is_(None))
+    database.execute(delete(LogEntry).where(or_(LogEntry.user_id.in_(people), from_machines)))
+    database.execute(update(LogEntry).where(LogEntry.clinic_id.in_(clinics)).values(clinic_id=None))
     database.execute(delete(Login).where(Login.user_id.in_(people)))
-    database.execute(delete(User).where(or_(User.id.in_(people), User.clinic_id.in_(clinics))))
+    database.execute(delete(User).where(User.id.in_(people)))
+    # A real person who joined a demo clinic keeps the account, without a clinic.
+    database.execute(
+        update(User).where(User.clinic_id.in_(clinics)).values(clinic_id=None, manages_clinic=False)
+    )
     database.execute(delete(Clinic).where(Clinic.id.in_(clinics)))
     database.commit()
 
