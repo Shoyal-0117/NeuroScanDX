@@ -179,7 +179,7 @@ test("shows the prediction and lets the user switch layers", async () => {
   const { user, calls } = await analyze(reply(TUMOR));
 
   expect(await screen.findByRole("heading", { name: "Glioma" })).toBeInTheDocument();
-  expect(screen.getByText(/93% confidence/)).toBeInTheDocument();
+  expect(screen.getByText(/93.0% confidence/)).toBeInTheDocument();
   expect(screen.getByText(/covers 4.2% of the image/)).toBeInTheDocument();
   expect(calls("POST /predict")[0][1].body.get("file").name).toBe("scan.png");
 
@@ -198,6 +198,13 @@ test("explains a result without a tumor", async () => {
   expect(screen.getByText(/no outline is drawn/i)).toBeInTheDocument();
   expect(screen.getByAltText(/heatmap/i)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Tumor outline" })).not.toBeInTheDocument();
+});
+
+test("never claims to be completely sure", async () => {
+  const probabilities = { glioma: 0.99996, meningioma: 0.00004, notumor: 0, pituitary: 0 };
+  await analyze(reply({ ...TUMOR, confidence: 0.99996, probabilities }));
+  expect(await screen.findByText(/over 99.9% confidence/)).toBeInTheDocument();
+  expect(screen.queryByText(/100/)).not.toBeInTheDocument();
 });
 
 test("shows warnings from the server", async () => {

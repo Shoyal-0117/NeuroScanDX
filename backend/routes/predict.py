@@ -4,7 +4,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 
 from backend.database import Action, User, write_log
-from backend.schemas.prediction import CLASS_TITLES, ErrorMessage, Prediction
+from backend.schemas.prediction import CLASS_TITLES, ErrorMessage, Prediction, format_probability
 from backend.services.access import Analyst, Database
 from backend.services.inference import PipelineResult
 from backend.services.rendering import render_heatmap, render_mask, render_scan
@@ -37,7 +37,12 @@ def analyze(
         write_log(database, Action.ANALYSIS_FAILED, user)
         database.commit()
         raise
-    write_log(database, action, user, f"{CLASS_TITLES[result.label]}, {result.confidence:.0%}")
+    write_log(
+        database,
+        action,
+        user,
+        f"{CLASS_TITLES[result.label]}, {format_probability(result.confidence)}",
+    )
     database.commit()
     return grey, result
 
