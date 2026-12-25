@@ -26,7 +26,9 @@ from backend.schemas.patients import (
     SavedReport,
 )
 from backend.services.access import Database, RecordKeeper, find_incoming
+from backend.services.inference import PipelineResult
 from backend.services.report import build_report
+from backend.services.uploads import Upload
 
 router = APIRouter()
 PAGE_SIZE = 50
@@ -120,6 +122,38 @@ def save_report(
     if incoming and incoming.file != data:
         raise HTTPException(409, "More slices have arrived. Open the scan again from the inbox.")
 
+    version = request.app.state.pipeline.version
+    source = describe_source(incoming) if incoming else ""
+    try:
+        report, earlier = add_report(
+            database, user, patient, details, upload, result, fingerprint, version, source
+        )
+    except IntegrityError:
+        raise HTTPException(409, "Someone else just added this patient. Try again.") from None
+    if incoming:
+        database.delete(incoming)
+    write_log(database, Action.REPORT_SAVED, user, f"Report {report.id}")
+    saved = SavedReport(
+        report_id=report.id,
+        patient_id=patient.id,
+        earlier=[ReportInfo.model_validate(old) for old in earlier],
+    )
+    database.commit()
+    return saved
+
+
+def add_report(
+    database: Session,
+    user: User,
+    patient: Patient,
+    details: PatientForm,
+    upload: Upload,
+    result: PipelineResult,
+    fingerprint: str,
+    version: str,
+    source: str = "",
+) -> tuple[PatientReport, list[PatientReport]]:
+    """Make the report with its PDF. Also returns the patient's earlier ones. The caller commits."""
     now = datetime.now().astimezone()
     exam_date = details.scan_date or now.date()
     earlier = [report for report in patient.reports if report.exam_date <= exam_date]
@@ -139,31 +173,19 @@ def save_report(
         pdf=b"",
     )
     database.add(report)
-    try:
-        database.flush()  # gives the report its number, which is printed on it
-    except IntegrityError:
-        raise HTTPException(409, "Someone else just added this patient. Try again.") from None
+    database.flush()  # gives the report its number, which is printed on it
     report.pdf = build_report(
         upload.grey,
         result,
         get_warnings(result),
         user=user,
         time=now,
-        model_version=request.app.state.pipeline.version,
+        model_version=version,
         report=report,
         earlier=earlier,
-        source=describe_source(incoming) if incoming else "",
+        source=source,
     )
-    if incoming:
-        database.delete(incoming)
-    write_log(database, Action.REPORT_SAVED, user, f"Report {report.id}")
-    saved = SavedReport(
-        report_id=report.id,
-        patient_id=patient.id,
-        earlier=[ReportInfo.model_validate(old) for old in earlier],
-    )
-    database.commit()
-    return saved
+    return report, earlier
 
 
 def describe_source(scan: IncomingScan) -> str:

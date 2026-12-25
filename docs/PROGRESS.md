@@ -667,3 +667,17 @@ The reader now uses the exact brightness range that the file names, so both give
 Real scans also hold other kinds of slices, where it is untested, and its false alarm rate per whole scan is
 unknown. DICOM has no encryption, so the receiver must stay inside a hospital's own network. It cannot run on
 free web hosts that only allow web traffic.
+
+## 25 Dec 2026: demo data with one command
+
+**Branch:** `feature/demo-data`. Shoyal asked for a script that fills the empty pages.
+
+**What:** `python -m scripts.demo_data` adds 3 clinics, 5 people and a machine. Both approved clinics and each
+admin get 4 patients with 8 reports. One clinic and two people wait for approval, so that step can be shown
+too. `python -m scripts.demo_data --remove` takes everything away again.
+
+**How:** all names are invented. The scans are validation images and the results are the model's real answers.
+The scans in one record come from different people, so a "history" shows the feature, not a real illness.
+
+**Safety:** own accounts, patients and log lines stay as they are, and a test checks this. The demo password is
+random and shown once. Running the script again sets a new one. Remove the demo data before real use.
