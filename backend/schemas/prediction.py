@@ -11,6 +11,11 @@ CLASS_TITLES = {
 }
 
 
+def format_probability(value: float) -> str:
+    """One decimal, and never "100%", because the model is never certain."""
+    return "over 99.9%" if value > 0.999 else f"{value:.1%}"
+
+
 class Prediction(BaseModel):
     label: str = Field(description="glioma, meningioma, notumor or pituitary")
     confidence: float = Field(ge=0, le=1)

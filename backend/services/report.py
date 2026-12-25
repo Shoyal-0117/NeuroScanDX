@@ -9,7 +9,7 @@ from fpdf import FPDF
 from PIL import Image
 
 from backend.database import User
-from backend.schemas.prediction import CLASS_TITLES, DISCLAIMER
+from backend.schemas.prediction import CLASS_TITLES, DISCLAIMER, format_probability
 from backend.services.inference import PipelineResult
 from backend.services.rendering import render_heatmap, render_mask, render_scan
 
@@ -103,7 +103,7 @@ def build_report(
     pdf.cell(0, 9, CLASS_TITLES[result.label], new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=11)
     pdf.set_text_color(*GREY)
-    text = f"The model's best match, with {result.confidence:.0%} confidence"
+    text = f"The model's best match, with {format_probability(result.confidence)} confidence"
     pdf.cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
     for warning in warnings:
         pdf.set_text_color(150, 70, 0)
@@ -123,7 +123,7 @@ def build_report(
         if probability > 0.001:
             pdf.rect(x, y, 100 * probability, 2.5, style="F")
         pdf.set_x(x + 104)
-        pdf.cell(20, 6, f"{probability:.1%}", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(20, 6, format_probability(probability), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
     pdf.title_line("Details")

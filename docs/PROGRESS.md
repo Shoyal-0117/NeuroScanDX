@@ -519,3 +519,11 @@ without root rights, and accounts and the log survive replacing the container.
 then says that it cannot reach the server.
 
 **Next:** test everything with the trained models on Shoyal's laptop, then choose a host.
+
+## 25 Dec 2026: checked with the trained models on the laptop
+
+**Results:** 4 of 4 validation scans were right. The first took 1.8 seconds, the others under 0.2. The PDF and
+the usage log worked. All 48 API tests and 30 page tests passed there.
+
+**Problem:** the page, PDF and log rounded 99.6% to "100% confidence", but the model is never certain and is
+known to be too sure of itself. They now show one decimal, and "over 99.9%" above that.

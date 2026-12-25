@@ -11,6 +11,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from backend.database import Clinic, LogEntry, Login, User, now
+from backend.schemas.prediction import format_probability
 from backend.services.access import COOKIE
 from backend.services.passwords import hash_password, password_matches
 from scripts.create_admin import create_admin
@@ -203,7 +204,7 @@ def test_log_shows_who_and_when_but_stores_no_scan_or_file_name(scan):
     actions = [line["action"] for line in page["lines"]]
     assert actions == ["analysis failed", "analyzed a scan", "logged in"]
     assert page["total"] == 3
-    assert re.fullmatch(r"Glioma, \d+%", page["lines"][1]["detail"])
+    assert re.fullmatch(r"Glioma, \d+\.\d%", page["lines"][1]["detail"])
     assert page["lines"][1]["time"].endswith("Z")
     assert "Kumar" not in stored
 
@@ -262,6 +263,12 @@ def test_pdf_summary(scan, logits):
     assert reply.headers["content-type"] == "application/pdf"
     assert "attachment" in reply.headers["content-disposition"]
     assert reply.content.startswith(b"%PDF")
+
+
+def test_confidence_is_never_shown_as_certain():
+    assert format_probability(0.996) == "99.6%"
+    assert format_probability(0.99996) == "over 99.9%"
+    assert format_probability(1.0) == "over 99.9%"
 
 
 def test_pdf_works_for_names_and_shapes_the_font_does_not_expect():

@@ -16,6 +16,9 @@ export const STATUS_NAMES = { pending: "Waiting", approved: "Approved", rejected
 
 export const percent = (value, digits = 0) => `${(value * 100).toFixed(digits)}%`;
 
+/** One decimal, and never "100%", because the model is never certain. Same rule as in the PDF. */
+export const formatProbability = (value) => (value > 0.999 ? "over 99.9%" : percent(value, 1));
+
 export const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The server sends UTC. This shows the reader's own time zone. */
