@@ -22,7 +22,7 @@ export default function ResultPanel({ result }) {
         <h2>All four options</h2>
         <ul className="mt-2 space-y-2">
           {ranked.map(([label, value], index) => (
-            <li key={label} className="grid grid-cols-[8rem_1fr_5.4rem] items-center gap-3">
+            <li key={label} className="grid grid-cols-[8rem_1fr_5.6rem] items-center gap-3">
               {CLASS_NAMES[label]}
               <span className="h-3.5 bg-line" aria-hidden="true">
                 <span
@@ -30,7 +30,7 @@ export default function ResultPanel({ result }) {
                   style={{ width: percent(value, 1) }}
                 />
               </span>
-              <span className="text-right font-bold tabular-nums">{formatProbability(value)}</span>
+              <span className="text-right font-bold whitespace-nowrap tabular-nums">{formatProbability(value)}</span>
             </li>
           ))}
         </ul>

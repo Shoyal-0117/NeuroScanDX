@@ -563,3 +563,26 @@ were not used. "Good match" means that the main box and the box around the true 
 - **In 5 scans every box missed the tumor** (4 gliomas, 1 pituitary), although the type was right.
 - The page gave no warning in those cases. The page, the PDF and "About the model" now say that the outline
   and box can be in the wrong place.
+
+## 25 Dec 2026: test of the whole project
+
+**What:** everything was tested again after the new pages, on the development server and on Shoyal's laptop with
+the trained models. The 1,000 test images were not used.
+
+| Part | Result |
+|---|---|
+| Automatic tests | 147 Python and 33 page tests pass |
+| Every role in a browser, stand-in models | 21 of 21 checks pass |
+| Wrong uploads: other photos, empty, damaged, renamed, too large | All 10 refused with a clear message |
+| Requests without a login, with a fake cookie or from another website | All refused |
+| Password guessing | Blocked after 10 tries in a minute |
+| 8 validation scans with the trained models | 7 right |
+| Speed on the laptop's processor | 0.19 seconds per scan, 0.55 seconds for 4 at once |
+| Memory | 0.7 GB after the start, 1.2 GB at most |
+
+**Problems:** the one wrong scan was a healthy one called glioma with 74% confidence. The page warned that the
+outline step found no tumor. It is the only false alarm among the 150 healthy validation scans. Two small
+display flaws are fixed: "over 99.9%" broke onto two lines, and the admin tabs did not fit a 390-pixel phone.
+
+**Not tested:** the complete Docker build on the laptop, other browsers than Chromium and Edge, a real phone,
+and scans from other hospitals.
