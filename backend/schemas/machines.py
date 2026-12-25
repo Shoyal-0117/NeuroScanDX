@@ -20,6 +20,7 @@ class MachineInfo(BaseModel):
 
 class MachineList(BaseModel):
     port: int | None  # None while this server does not receive scans from machines
+    can_test: bool  # this server has pictures for a test scan
     machines: list[MachineInfo]
 
 

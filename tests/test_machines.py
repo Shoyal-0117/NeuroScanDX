@@ -7,10 +7,11 @@ from contextlib import contextmanager
 
 import numpy as np
 import pytest
+from PIL import Image
 from pypdf import PdfReader
 
 from backend.services.receiver import FULL, NOT_ALLOWED, SUCCESS
-from scripts.simulate_mri import make_scan, send
+from backend.services.simulator import make_scan, send
 from tests.test_api import GLIOMA, NO_TUMOR, add_person, log_in, make_client
 from tests.test_dicom import make_dicom
 from tests.test_patients import DETAILS, join_clinic
@@ -32,10 +33,10 @@ def picture(size: int = 60) -> np.ndarray:
 
 
 @contextmanager
-def make_hospital(logits=GLIOMA):
+def make_hospital(logits=GLIOMA, **settings):
     """An app that listens for machines, a clinic with a manager and a doctor, and one machine."""
     port = free_port()
-    with make_client(logits, signed_in=False, dicom_port=port) as client:
+    with make_client(logits, signed_in=False, dicom_port=port, **settings) as client:
         join_clinic(client, "North", "Ann", "Bob", manager="Ann")
         log_in(client, "Ann")
         machine = client.post("/clinic/machines", json={"name": "Scanner 1"}).json()
@@ -96,6 +97,25 @@ def test_unknown_machines_are_refused():
         client.post(f"/clinic/machines/{machine['id']}/delete")
         assert send(slices, machine["receiver_name"], HOST, port) == [NOT_ALLOWED]
         assert client.get("/incoming").json() == []
+
+
+def test_the_test_button_sends_a_scan_through_the_receiver(tmp_path):
+    for number in (1, 2):
+        Image.fromarray(picture()).save(tmp_path / f"{number}.png")
+    with make_hospital(demo_scan_folder=tmp_path) as (client, machine, _):
+        assert client.get("/clinic/machines").json()["can_test"] is True
+        test = f"/clinic/machines/{machine['id']}/test"
+        assert client.post(test).status_code == 204
+        [scan] = client.get("/incoming").json()
+        assert (scan["patient_name"], scan["slices"]) == ("Demo Patient", 2)
+        log_in(client, "Bob")
+        assert client.post(test).status_code == 403
+
+
+def test_no_test_button_without_pictures(tmp_path):
+    with make_hospital(demo_scan_folder=tmp_path / "missing") as (client, machine, _):
+        assert client.get("/clinic/machines").json()["can_test"] is False
+        assert client.post(f"/clinic/machines/{machine['id']}/test").status_code == 400
 
 
 def test_removing_a_machine_keeps_its_waiting_scans():
@@ -176,4 +196,8 @@ def test_receiving_is_off_by_default():
     with make_client(signed_in=False) as client:
         join_clinic(client, "North", "Ann", manager="Ann")
         log_in(client, "Ann")
-        assert client.get("/clinic/machines").json() == {"port": None, "machines": []}
+        assert client.get("/clinic/machines").json() == {
+            "port": None,
+            "can_test": False,
+            "machines": [],
+        }

@@ -21,3 +21,5 @@ class Settings(BaseSettings):
     # Receiving scans from MRI machines. 0 keeps it off. 11112 is the usual port.
     dicom_port: int = 0
     dicom_host: str = "127.0.0.1"  # this computer only
+    # Pictures for the "Send a test scan" button. Without them the button is hidden.
+    demo_scan_folder: Path = ROOT / "data" / "demo_scan"

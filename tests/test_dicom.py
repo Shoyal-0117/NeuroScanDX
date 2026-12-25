@@ -16,8 +16,8 @@ from pydicom.uid import (
 )
 
 from backend.services.preprocessing import InvalidImageError
+from backend.services.simulator import make_dicom as make_sample
 from backend.services.uploads import read_upload
-from scripts.make_sample_dicom import make_dicom as make_sample
 
 
 def make_pixels() -> np.ndarray:

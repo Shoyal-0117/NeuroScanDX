@@ -642,7 +642,8 @@ radiologist opens it, checks the filled-in details and saves the report to the p
 **How to try it with a simulated machine:**
 1. Set `DICOM_PORT=11112` in `.env` and restart the API.
 2. As the clinic's manager, open "My clinic", add a machine and copy its receiver name.
-3. `python -m scripts.simulate_mri scan1.jpg scan2.jpg --to NSDX_XXXXXXXX --name "Asha Sample"`
+3. Click "Send a test scan" beside the machine. It uses the pictures in `data/demo_scan`. Or in a terminal:
+   `python -m scripts.simulate_mri scan1.jpg scan2.jpg --to NSDX_XXXXXXXX --name "Asha Sample"`
 4. Open "Analyze". The scan is in the list on the right.
 
 **How it works:** `backend/services/receiver.py` answers the DICOM messages C-ECHO (connection test) and C-STORE

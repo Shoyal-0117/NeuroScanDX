@@ -98,6 +98,7 @@ export const removeIncoming = (id) => post(`/incoming/${id}/delete`);
 
 export const getMachines = () => get("/clinic/machines");
 export const addMachine = (name) => post("/clinic/machines", { name });
+export const sendTestScan = (id) => post(`/clinic/machines/${id}/test`);
 export const removeMachine = (id) => post(`/clinic/machines/${id}/delete`);
 
 /** One page of a log. The path is /history, /clinic/log or /admin/log. */

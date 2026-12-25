@@ -485,11 +485,12 @@ test("a clinic manager sees the code, the staff and the clinic log", async () =>
     manager,
     {
       "GET /clinic": () => reply({ clinic: CLINIC, join_code: "K7QM4TXR", members: [manager, STUDENT] }),
-      "GET /clinic/machines": () => reply({ port: 11112, machines }),
+      "GET /clinic/machines": () => reply({ port: 11112, can_test: true, machines }),
       "POST /clinic/machines": () => {
         machines = [{ id: 1, name: "Scanner 1", receiver_name: "NSDX_K7QM4TXR", last_contact: null }];
         return reply(machines[0], 201);
       },
+      "POST /clinic/machines/1/test": () => reply(null, 204),
       "GET /clinic/log": () => reply({ lines: [], total: 0 }),
     },
     "clinic",
@@ -502,6 +503,8 @@ test("a clinic manager sees the code, the staff and the clinic log", async () =>
   await user.click(screen.getByRole("button", { name: "Add machine" }));
   expect(await screen.findByText("NSDX_K7QM4TXR")).toBeInTheDocument();
   expect(screen.getByText(/port 11112/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Send a test scan" }));
+  expect(await screen.findByText(/test scan has arrived/)).toBeInTheDocument();
 });
 
 test("an admin approves a person and a clinic", async () => {
