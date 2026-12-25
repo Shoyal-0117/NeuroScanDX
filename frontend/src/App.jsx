@@ -1,12 +1,112 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getMe, logOut } from "./api/client.js";
+import Header from "./components/Header.jsx";
+import { goTo, useRoute } from "./hooks/useRoute.js";
+import { useScans } from "./hooks/useScans.js";
+import AboutPage from "./pages/AboutPage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 import AnalyzePage from "./pages/AnalyzePage.jsx";
+import ClinicPage from "./pages/ClinicPage.jsx";
+import HistoryPage from "./pages/HistoryPage.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import SignupPage from "./pages/SignupPage.jsx";
+import WaitingPage from "./pages/WaitingPage.jsx";
+
+/** Menu entries for this account. The server checks every permission again. */
+function getMenu(account) {
+  const menu = [["about", "About the model"]];
+  if (!account) return menu;
+  menu.unshift(["history", "History"]);
+  if (account.can_analyze) {
+    menu.unshift(["analyze", "Analyze"]);
+    if (account.manages_clinic) menu.splice(2, 0, ["clinic", "My clinic"]);
+    if (account.role === "admin") menu.splice(-1, 0, ["admin", "Admin"]);
+  }
+  return menu;
+}
 
 export default function App() {
+  const route = useRoute();
+  const [account, setAccount] = useState(undefined); // undefined until the server has answered
+  const main = useRef(null);
+  const scans = useScans(() => setAccount(null));
+
+  const refreshAccount = useCallback(async () => {
+    try {
+      setAccount(await getMe());
+    } catch (error) {
+      // 401 is the normal answer for a visitor. Without a reply, logging in shows the problem.
+      setAccount((old) => (old && error.status !== 401 ? old : null));
+      if (error.status !== 401) throw error;
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshAccount().catch(() => {});
+  }, [refreshAccount]);
+
+  async function handleLogOut() {
+    try {
+      await logOut();
+    } catch (error) {
+      if (error.status !== 401) {
+        window.alert(`You are still logged in. ${error.message}`);
+        return;
+      }
+    }
+    scans.clear();
+    setAccount(null);
+    goTo("home");
+  }
+
+  function handleLogIn(newAccount) {
+    scans.clear(); // never show the scans of the person before
+    setAccount(newAccount);
+    goTo("analyze");
+  }
+
+  const menu = getMenu(account);
+  const page = choosePage(route, account, menu);
+
+  // Start each page at the top, and tell screen readers that it changed.
+  const previous = useRef(page);
+  useEffect(() => {
+    if (previous.current === page) return;
+    previous.current = page;
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [page]);
+
+  const pages = {
+    loading: () => null,
+    home: () => <HomePage />,
+    about: () => <AboutPage />,
+    signup: () => <SignupPage onDone={handleLogIn} />,
+    login: () => <LoginPage onDone={handleLogIn} />,
+    waiting: () => <WaitingPage account={account} onRefresh={refreshAccount} />,
+    analyze: () => <AnalyzePage {...scans} />,
+    history: () => <HistoryPage />,
+    clinic: () => <ClinicPage />,
+    admin: () => <AdminPage ownId={account.id} />,
+  };
   return (
-    <>
-      <p className="bg-caution px-4 py-2 text-center">
-        This is an academic demo, not a diagnostic tool. Don't upload real patient data.
+    <div className="flex min-h-dvh flex-col">
+      <Header menu={menu} page={page} account={account} onLogOut={handleLogOut} />
+      <main ref={main} tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {pages[page]()}
+      </main>
+      <p className="bg-caution px-4 py-1.5 text-center text-base text-on-caution">
+        Academic demo, not a diagnostic tool. Don't upload real patient data.
       </p>
-      <AnalyzePage />
-    </>
+    </div>
   );
+}
+
+function choosePage(route, account, menu) {
+  if (route === "about") return "about";
+  if (account === undefined) return "loading";
+  if (!account) return ["home", "signup"].includes(route) ? route : "login";
+  if (menu.some(([name]) => name === route)) return route;
+  return account.can_analyze ? "analyze" : "waiting";
 }

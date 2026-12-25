@@ -1,161 +1,118 @@
-import { useEffect, useRef, useState } from "react";
-import { analyzeScan, findFileProblem } from "../api/client.js";
-import LayerControls from "../components/LayerControls.jsx";
+import { useEffect, useState } from "react";
+import { getReport } from "../api/client.js";
+import Problem from "../components/Problem.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
 import ScanPicker from "../components/ScanPicker.jsx";
 import ScanViewer from "../components/ScanViewer.jsx";
+import { useSubmit } from "../hooks/useSubmit.js";
 
 const SLOW_AFTER_MS = 8000;
-const ALL_LAYERS = { outline: true, heatmap: false };
 
-export default function AnalyzePage() {
-  const [scan, setScan] = useState(null); // { file, url }
-  const [status, setStatus] = useState("idle"); // idle, working, done or failed
-  const [result, setResult] = useState(null);
-  const [problem, setProblem] = useState(null);
-  const [isSlow, setIsSlow] = useState(false);
-  const [layers, setLayers] = useState(ALL_LAYERS);
-  const request = useRef(null);
-
-  // Free the preview's memory when the scan changes or the page closes.
-  useEffect(() => () => scan && URL.revokeObjectURL(scan.url), [scan]);
-  useEffect(() => () => request.current?.abort(), []);
-
-  useEffect(() => {
-    if (status !== "working") return undefined;
-    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
-    return () => {
-      clearTimeout(timer);
-      setIsSlow(false);
-    };
-  }, [status]);
-
-  function reset() {
-    request.current?.abort();
-    setScan(null);
-    setStatus("idle");
-    setResult(null);
-    setProblem(null);
-    setLayers(ALL_LAYERS);
-  }
-
-  function pickScan(file) {
-    reset();
-    const fileProblem = findFileProblem(file);
-    if (fileProblem) setProblem(fileProblem);
-    else setScan({ file, url: URL.createObjectURL(file) });
-  }
-
-  async function analyze() {
-    const controller = new AbortController();
-    request.current = controller;
-    setStatus("working");
-    setProblem(null);
-    try {
-      const reply = await analyzeScan(scan.file, controller.signal);
-      if (controller.signal.aborted) return;
-      setResult(reply);
-      setStatus("done");
-      // With no tumor there is no outline, so start with the heatmap.
-      if (!reply.tumor_share) setLayers({ outline: false, heatmap: true });
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setProblem(error.message);
-      setStatus("failed");
-    }
-  }
-
-  const isWorking = status === "working";
+/** The reading desk: scans of this visit, the viewer, and the result. State is in useScans. */
+export default function AnalyzePage({ scans, selected, fileProblem, add, analyze, select }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
-      <h1 className="text-2xl font-bold">NeuroScanDX</h1>
-      <div className="mt-5 grid bg-sheet lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="min-w-0 p-4 md:p-6">
-          {scan ? (
-            <ScanViewer
-              previewUrl={scan.url}
-              result={result}
-              layers={layers}
-              isWorking={isWorking}
-            />
-          ) : (
-            <ScanPicker onPick={pickScan} />
-          )}
-          {result && (
-            <LayerControls
-              hasOutline={result.tumor_share > 0}
-              layers={layers}
-              onChange={setLayers}
-            />
-          )}
-        </div>
-
-        <div className="min-w-0 p-4 pt-2 md:p-6 lg:pl-4" aria-live="polite">
-          {result ? <ResultPanel result={result} /> : <Intro isReady={Boolean(scan)} />}
-
-          {problem && (
-            <p role="alert" className="mt-6 border-l-8 border-[#b3261e] bg-white px-4 py-3">
-              {problem}
-            </p>
-          )}
-          {isWorking && (
-            <p className="mt-6">
-              {isSlow
-                ? "Still working. The first analysis after a break can take longer."
-                : "Analyzing the scan."}
-            </p>
-          )}
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            {!result && (
-              <button
-                type="button"
-                className="min-h-12 cursor-pointer bg-action px-6 text-lg font-semibold text-white hover:bg-ink disabled:cursor-not-allowed disabled:bg-line disabled:text-ink"
-                disabled={!scan || isWorking}
-                onClick={analyze}
-              >
-                {status === "failed" ? "Try again" : "Analyze scan"}
-              </button>
-            )}
-            {scan && (
-              <button
-                type="button"
-                className="min-h-12 cursor-pointer border-2 border-action px-6 text-lg font-semibold text-action hover:bg-white"
-                onClick={reset}
-              >
-                Use another scan
-              </button>
-            )}
-          </div>
-        </div>
+    <div className="grid flex-1 lg:grid-cols-[104px_minmax(0,1fr)_384px]">
+      <div className="on-black flex gap-3 overflow-x-auto bg-black p-4 max-lg:order-2 max-lg:empty:hidden lg:flex-col">
+        {scans.map((scan) => (
+          <button
+            key={scan.id}
+            type="button"
+            aria-label={`Show scan ${scan.id}`}
+            aria-current={scan === selected}
+            className="size-18 shrink-0 cursor-pointer border border-line bg-black opacity-65 aria-[current=true]:border-2 aria-[current=true]:border-action aria-[current=true]:opacity-100"
+            onClick={() => select(scan.id)}
+          >
+            <img src={scan.url} alt="" className="size-full object-contain" />
+          </button>
+        ))}
       </div>
-    </main>
+
+      <div className="on-black relative overflow-hidden bg-black max-lg:aspect-square lg:min-h-165">
+        {selected ? <ScanViewer key={selected.id} scan={selected} /> : <ScanPicker onPick={add} />}
+      </div>
+
+      <div
+        aria-live="polite"
+        className="flex flex-col gap-6 bg-panel px-5 py-7 max-lg:order-3 lg:px-6.5"
+      >
+        <Problem>{fileProblem}</Problem>
+        {selected ? <Details key={selected.id} scan={selected} onRetry={analyze} /> : <Intro />}
+        {selected && (
+          <div className="mt-auto grid gap-2.5">
+            {selected.status === "done" && <DownloadButton file={selected.file} />}
+            <button type="button" className="btn btn-quiet" onClick={() => select(null)}>
+              Analyze another scan
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
-function Intro({ isReady }) {
-  if (isReady) {
-    return (
-      <section>
-        <h2 className="text-4xl leading-tight font-bold">Ready to analyze</h2>
-        <p className="mt-4 text-lg text-faded">
-          Your image is analyzed in memory and is not stored.
-        </p>
-      </section>
-    );
-  }
+function Details({ scan, onRetry }) {
+  if (scan.status === "done") return <ResultPanel result={scan.result} />;
+  if (scan.status === "working") return <Working />;
   return (
-    <section>
-      <h2 className="text-4xl leading-tight font-bold text-balance">
-        See what the model sees in one MRI slice
-      </h2>
-      <div className="mt-4 max-w-prose space-y-3 text-lg">
-        <p>
-          It chooses between glioma, meningioma, pituitary tumor and no tumor. If it predicts a
-          tumor, it also outlines the area.
-        </p>
-        <p>A heatmap then shows which parts of the scan influenced the answer.</p>
-      </div>
-    </section>
+    <>
+      <h1>No result</h1>
+      <Problem>{scan.problem}</Problem>
+      <button type="button" className="btn" onClick={() => onRetry(scan)}>
+        Try again
+      </button>
+    </>
+  );
+}
+
+function Working() {
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <h1>Analyzing the scan</h1>
+      <p className="text-soft">
+        {isSlow
+          ? "Still working. The first analysis after a break can take longer."
+          : "This usually takes a few seconds."}
+      </p>
+    </>
+  );
+}
+
+function DownloadButton({ file }) {
+  const { submit, isBusy, problem } = useSubmit(async () => {
+    const url = URL.createObjectURL(await getReport(file));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "neuroscandx-summary.pdf";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000); // after the browser has read it
+  });
+  return (
+    <>
+      <Problem>{problem}</Problem>
+      <button type="button" className="btn" disabled={isBusy} onClick={submit}>
+        {isBusy ? "Making the PDF" : "Download PDF"}
+      </button>
+    </>
+  );
+}
+
+function Intro() {
+  return (
+    <>
+      <h1>Analyze one slice</h1>
+      <p>
+        The model chooses between glioma, meningioma, pituitary tumor and no tumor. If it predicts a
+        tumor, it outlines the area.
+      </p>
+      <p className="text-soft">
+        Remove names and other patient details from the image first. The scan is analyzed in memory
+        and not stored.
+      </p>
+    </>
   );
 }

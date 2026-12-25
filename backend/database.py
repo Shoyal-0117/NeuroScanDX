@@ -56,6 +56,10 @@ class Clinic(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
     members: Mapped[list["User"]] = relationship(back_populates="clinic")
 
+    @property
+    def registered_by(self) -> str:
+        return next((member.name for member in self.members if member.manages_clinic), "")
+
 
 class User(Base):
     __tablename__ = "users"

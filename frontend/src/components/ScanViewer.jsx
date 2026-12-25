@@ -1,13 +1,19 @@
-const LAYER = "absolute inset-0 size-full object-contain";
+import { useState } from "react";
 
-/** The scan, with the result layers stacked on top of it. */
-export default function ScanViewer({ previewUrl, result, layers, isWorking }) {
-  const png = (data) => `data:image/png;base64,${data}`;
+const LAYER = "absolute inset-0 size-full object-contain";
+const png = (data) => `data:image/png;base64,${data}`;
+
+/** The scan with the result layers on top, and a button to show or hide each layer. */
+export default function ScanViewer({ scan }) {
+  const [layers, setLayers] = useState({ outline: true, heatmap: true });
+  const { result } = scan;
+  const hasOutline = result?.tumor_share > 0;
+  const toggle = (name) => setLayers({ ...layers, [name]: !layers[name] });
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-black">
+    <>
       <img
         className={LAYER}
-        src={result ? png(result.image_png) : previewUrl}
+        src={result ? png(result.image_png) : scan.url}
         alt="The scan you chose"
       />
       {result && layers.heatmap && (
@@ -17,12 +23,37 @@ export default function ScanViewer({ previewUrl, result, layers, isWorking }) {
           alt="Heatmap of the areas that influenced the prediction"
         />
       )}
-      {result?.mask_png && layers.outline && (
+      {hasOutline && layers.outline && (
         <img className={LAYER} src={png(result.mask_png)} alt="Predicted tumor outline" />
       )}
-      {isWorking && (
+      {scan.status === "working" && (
         <div className="scan-line absolute inset-x-0 h-[3px] bg-white shadow-[0_0_24px_6px_#ffffff80]" />
       )}
-    </div>
+      {result && (
+        <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2.5 lg:bottom-5">
+          {hasOutline && (
+            <LayerButton isOn={layers.outline} onClick={() => toggle("outline")}>
+              Tumor outline
+            </LayerButton>
+          )}
+          <LayerButton isOn={layers.heatmap} onClick={() => toggle("heatmap")}>
+            Heatmap
+          </LayerButton>
+        </div>
+      )}
+    </>
+  );
+}
+
+function LayerButton({ isOn, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      className="min-h-11 cursor-pointer border border-bar bg-panel px-4 font-semibold aria-pressed:border-action aria-pressed:bg-action aria-pressed:text-on-action"
+      onClick={onClick}
+    >
+      {children}
+    </button>
   );
 }

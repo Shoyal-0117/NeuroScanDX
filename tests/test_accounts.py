@@ -151,7 +151,9 @@ def test_clinic_from_registration_to_its_own_log(admin, scan):
     assert admin.get("/clinic").status_code == 403
 
     log_in(admin, "Boss")
-    clinic_id = admin.get("/admin/clinics").json()[0]["id"]
+    clinic = admin.get("/admin/clinics").json()[0]
+    assert clinic["registered_by"] == "Meera"
+    clinic_id = clinic["id"]
     review(admin, "clinics", clinic_id)
     log_in(admin, "Meera")
     code = admin.get("/clinic").json()["join_code"]

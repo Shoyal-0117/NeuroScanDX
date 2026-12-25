@@ -16,8 +16,8 @@ what the model looked at.
 
 ## Status
 
-The project is being rebuilt on `feature/rebuild-v2`. The models, API, web page and Docker files are
-built, and the final test is done. See the
+The project is being rebuilt on `feature/rebuild-v2`. The models, API, accounts, web pages and Docker
+files are built, and the final test is done. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 
