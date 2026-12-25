@@ -556,9 +556,10 @@ were not used. "Good match" means that the main box and the box around the true 
 | Meningioma | 96% |
 | Pituitary | 86% |
 | Glioma | 72% |
-| All | about 85% |
+| All scans with a box | 85% (333 of 393) |
+| All tumor scans, with or without a box | 84% (333 of 398) |
 
-- 393 scans got a box and 5 got none. 46 got more than one box, mostly gliomas.
+- The shares per class count only the 393 scans with a box. 5 scans got none. 46 got more than one box, mostly gliomas.
 - **In 5 scans every box missed the tumor** (4 gliomas, 1 pituitary), although the type was right.
 - The page gave no warning in those cases. The page, the PDF and "About the model" now say that the outline
   and box can be in the wrong place.
