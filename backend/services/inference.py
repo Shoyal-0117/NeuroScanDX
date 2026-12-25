@@ -3,6 +3,7 @@
 This module knows nothing about HTTP, so notebooks, tests and the API all use the same code.
 """
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,7 +52,14 @@ class PipelineResult:
 class Pipeline:
     """Holds both models, so they are loaded only once."""
 
-    def __init__(self, classifier: nn.Module, segmenter: UNet, device: str | torch.device = "cpu"):
+    def __init__(
+        self,
+        classifier: nn.Module,
+        segmenter: UNet,
+        device: str | torch.device = "cpu",
+        version: str = "unknown",
+    ):
+        self.version = version
         self.device = torch.device(device)
         self.classifier = classifier.to(self.device).eval()
         self.segmenter = segmenter.to(self.device).eval()
@@ -63,7 +71,13 @@ class Pipeline:
         for path in (classifier_path, segmenter_path):
             if not path.is_file():
                 raise FileNotFoundError(f"Model file is missing: {path}")
-        return cls(load_classifier(classifier_path)[0], load_segmenter(segmenter_path)[0], device)
+        # The start of each file's fingerprint, so a summary shows exactly which models made it.
+        version = " / ".join(
+            hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+            for path in (classifier_path, segmenter_path)
+        )
+        models = load_classifier(classifier_path)[0], load_segmenter(segmenter_path)[0]
+        return cls(*models, device, version)
 
     def run_pipeline(self, grey: np.ndarray) -> PipelineResult:
         """Analyse one greyscale image from `decode_image` or `validate_upload`."""

@@ -82,7 +82,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
-        if request.url.path == "/predict":
+        if request.url.path in ("/predict", "/report"):
             return JSONResponse({"detail": "Send one image in the form field 'file'."}, 400)
         # Name the fields only. The values could contain a password.
         fields = [str(problem["loc"][-1]).replace("_", " ") for problem in error.errors()]

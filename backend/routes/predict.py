@@ -1,11 +1,14 @@
+from datetime import datetime
+
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 
 from backend.database import Action, User, write_log
 from backend.schemas.prediction import CLASS_TITLES, ErrorMessage, Prediction
 from backend.services.access import Analyst, Database
 from backend.services.inference import PipelineResult
 from backend.services.rendering import render_heatmap, render_mask, render_scan
+from backend.services.report import build_report
 from backend.services.validation import MAX_BYTES, validate_upload
 
 LOW_CONFIDENCE_WARNING = "The model is not confident about this result."
@@ -64,3 +67,23 @@ def predict(request: Request, file: UploadFile, user: Analyst, database: Databas
         heatmap_png=render_heatmap(result.heatmap),
         mask_png=None if result.mask is None else render_mask(result.mask),
     )
+
+
+@router.post("/report", response_class=Response)
+def report(request: Request, file: UploadFile, user: Analyst, database: Database) -> Response:
+    """Analyse the scan again and return a PDF summary.
+
+    Nothing is stored, so the browser sends the scan a second time. The models always give the same
+    answer for the same scan, and numbers sent by a browser could have been changed.
+    """
+    grey, result = analyze(request, file, user, database, Action.DOWNLOADED)
+    pdf = build_report(
+        grey,
+        result,
+        get_warnings(result),
+        user=user,
+        time=datetime.now().astimezone(),
+        model_version=request.app.state.pipeline.version,
+    )
+    headers = {"Content-Disposition": 'attachment; filename="neuroscandx-summary.pdf"'}
+    return Response(pdf, media_type="application/pdf", headers=headers)

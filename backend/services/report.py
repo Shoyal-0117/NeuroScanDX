@@ -1,0 +1,140 @@
+"""Build the one-page PDF summary of an analysis."""
+
+import base64
+import io
+from datetime import datetime
+
+import numpy as np
+from fpdf import FPDF
+from PIL import Image
+
+from backend.database import User
+from backend.schemas.prediction import CLASS_TITLES, DISCLAIMER
+from backend.services.inference import PipelineResult
+from backend.services.rendering import render_heatmap, render_mask, render_scan
+
+LIMITS = (
+    "How far to trust this: in our final test on 1,000 images from one dataset, the system called "
+    '16 of 860 tumors "no tumor". It may fail on scans from other sources. The heatmap shows what '
+    "influenced the answer. It does not mark the tumor."
+)
+TEAL, INK, GREY, LINE = (11, 107, 124), (19, 42, 58), (77, 100, 116), (213, 224, 231)
+MARGIN, WIDTH = 16, 178  # millimetres on an A4 page
+
+
+def _open(encoded: str) -> Image.Image:
+    return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGBA")
+
+
+def _plain(text: str) -> str:
+    """The PDF's built-in font only covers Western letters. Others become a question mark."""
+    return text.encode("latin-1", "replace").decode("latin-1")
+
+
+class Report(FPDF):
+    def footer(self) -> None:
+        self.set_y(-16)
+        self.set_font("Helvetica", size=9)
+        self.set_text_color(*GREY)
+        self.cell(0, 5, DISCLAIMER, align="C")
+
+    def title_line(self, text: str) -> None:
+        self.set_font("Helvetica", "B", 12)
+        self.set_text_color(*INK)
+        self.cell(0, 8, text, new_x="LMARGIN", new_y="NEXT")
+
+    def pair(self, name: str, value: str) -> None:
+        self.set_font("Helvetica", size=10)
+        self.set_text_color(*GREY)
+        self.cell(48, 6, name)
+        self.set_text_color(*INK)
+        self.multi_cell(0, 6, _plain(value), new_x="LMARGIN", new_y="NEXT")
+
+
+def build_report(
+    grey: np.ndarray,
+    result: PipelineResult,
+    warnings: list[str],
+    user: User,
+    time: datetime,
+    model_version: str,
+) -> bytes:
+    pdf = Report(format="A4")
+    pdf.set_margins(MARGIN, MARGIN)
+    pdf.set_auto_page_break(True, 20)
+    pdf.set_title("NeuroScanDX analysis summary")
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_text_color(*TEAL)
+    pdf.cell(0, 9, "NeuroScanDX", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", size=11)
+    pdf.set_text_color(*GREY)
+    pdf.cell(0, 6, "Analysis summary for one brain MRI slice", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    pdf.set_fill_color(251, 231, 181)
+    pdf.set_text_color(74, 53, 0)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.multi_cell(0, 8, f" {DISCLAIMER}", fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+
+    # Three pictures of equal size, with their names below.
+    scan = _open(render_scan(grey))
+    panels = [("Scan", scan)]
+    if result.mask is not None and result.mask.any():
+        outline = Image.alpha_composite(scan, _open(render_mask(result.mask)))
+        panels.append(("Tumor outline", outline))
+    panels.append(("Heatmap", Image.alpha_composite(scan, _open(render_heatmap(result.heatmap)))))
+    gap, side = 5, (WIDTH - 10) / 3
+    top = pdf.get_y()
+    for index, (name, image) in enumerate(panels):
+        left = MARGIN + index * (side + gap)
+        pdf.set_fill_color(0, 0, 0)
+        pdf.rect(left, top, side, side, style="F")
+        pdf.image(image.convert("RGB"), left, top, side, side, keep_aspect_ratio=True)
+        pdf.set_xy(left, top + side + 1)
+        pdf.set_font("Helvetica", size=9)
+        pdf.set_text_color(*GREY)
+        pdf.cell(side, 5, name, align="C")
+    pdf.set_xy(MARGIN, top + side + 11)
+
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 9, CLASS_TITLES[result.label], new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", size=11)
+    pdf.set_text_color(*GREY)
+    text = f"The model's best match, with {result.confidence:.0%} confidence"
+    pdf.cell(0, 6, text, new_x="LMARGIN", new_y="NEXT")
+    for warning in warnings:
+        pdf.set_text_color(150, 70, 0)
+        pdf.cell(0, 6, warning, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+
+    pdf.title_line("All four options")
+    ranked = sorted(result.probabilities.items(), key=lambda item: -item[1])
+    for name, probability in ranked:
+        pdf.set_font("Helvetica", size=10)
+        pdf.set_text_color(*INK)
+        pdf.cell(48, 6, CLASS_TITLES[name])
+        x, y = pdf.get_x(), pdf.get_y() + 2
+        pdf.set_fill_color(*LINE)
+        pdf.rect(x, y, 100, 2.5, style="F")
+        pdf.set_fill_color(*TEAL)
+        if probability > 0.001:
+            pdf.rect(x, y, 100 * probability, 2.5, style="F")
+        pdf.set_x(x + 104)
+        pdf.cell(20, 6, f"{probability:.1%}", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+
+    pdf.title_line("Details")
+    if result.mask is not None:
+        pdf.pair("Outlined area", f"{result.mask.mean():.1%} of the image")
+    pdf.pair("Analyzed by", f"{user.name} ({user.role})")
+    pdf.pair("Clinic or college", user.clinic.name if user.clinic else user.institution)
+    pdf.pair("Date and time", f"{time:%d %b %Y, %H:%M} (UTC{time:%z})")
+    pdf.pair("Model version", model_version)
+    pdf.ln(4)
+    pdf.set_font("Helvetica", size=9.5)
+    pdf.set_text_color(*GREY)
+    pdf.multi_cell(0, 5, LIMITS)
+    return bytes(pdf.output())
