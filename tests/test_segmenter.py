@@ -24,10 +24,14 @@ def square_mask(top: int, size: int = 10) -> torch.Tensor:
 
 
 def test_unet_returns_one_logit_per_pixel():
+    model = UNet().eval()
+    torch.nn.init.constant_(model.output.weight, 0)
+    torch.nn.init.constant_(model.output.bias, 5)
     with torch.inference_mode():
-        output = UNet().eval()(torch.randn(1, 3, 256, 256))
+        output = model(torch.randn(1, 3, 256, 256))
     assert output.shape == (1, 1, 256, 256)
-    assert output.min() < 0 or output.max() > 1  # raw logits, not probabilities
+    # A raw logit can be 5. If the model applied a sigmoid itself, this would be 0.99.
+    assert (output == 5).all()
 
 
 def test_every_layer_learns():
