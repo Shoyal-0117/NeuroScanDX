@@ -113,11 +113,9 @@ meningioma called "no tumor" (image 01248). It matters most, because the outline
 same images, so the scores are slightly optimistic. The shortcut check below also shows that this high
 score does not prove that the model looks at tumors.
 
-## Phase 4: final test (not run)
+## Phase 4: final test
 
-The 1,000 test images are still untouched. The test runs once, after every model and setting is final,
-as Shoyal approved on 25 Dec. The code is ready and locked behind a flag:
-`python -m models.evaluation.evaluate --split test --final-test`.
+Moved to the very end, so that it runs once for the whole system. See "Final test" at the end of this page.
 
 ## Phase 5: U-Net training (25 Dec 2026)
 
@@ -404,3 +402,53 @@ where the tumor is.
 
 **Next:** Shoyal froze these models on 25 Dec. The final test now runs once. It scores the full system, and
 also the first classifier for comparison. The improved system stays the main result, whatever the numbers.
+
+## Final test (25 Dec 2026)
+
+**What we did:** Shoyal approved the frozen models, and the test ran once on the 1,000 official test images.
+Before it, all 122 tests passed and a repeat of the validation run gave exactly the same scores. The weight
+files were the same before and after.
+
+**Command:** `python -m models.evaluation.evaluate --split test --final-test` (it refuses to run twice)
+
+**Main results** (all numbers are in `docs/results/system_test.json`):
+
+| Measure | Validation | **Test** |
+|---|---|---|
+| Accuracy | 0.995 | **0.949** |
+| Macro-F1 | 0.995 | **0.949** (95% interval 0.935 to 0.962) |
+| Tumors called "no tumor" | 1 of 398 | **16 of 860** |
+| Healthy scans called tumor | 1 of 150 | **0 of 140** |
+| Outline Dice on tumor images, U-Net alone | 0.801 | **0.798** |
+| Outline Dice on tumor images, full system | 0.798 | **0.785** |
+| Calibration error | 0.006 | **0.035** |
+| Hottest point of the heatmap lies on the tumor, class correct | 35% | **38%** |
+
+| Class | Precision | Recall | F1 | Outline Dice, U-Net alone |
+|---|---|---|---|---|
+| Glioma | 0.972 | 0.957 | 0.964 | 0.676 |
+| Meningioma | 0.960 | 0.873 | 0.914 | 0.876 |
+| No tumor | 0.897 | 1.000 | 0.946 | |
+| Pituitary | 0.946 | 0.997 | 0.971 | 0.820 |
+
+**The first classifier on the same images:** accuracy 0.955, macro-F1 0.955 (interval 0.941 to 0.967). It got
+6 more images right. The two intervals overlap widely, so this does not show that either is more accurate.
+We keep the improved model. The choice was fixed before the test, and its reason was the shortcut check.
+
+**What this means:**
+
+- Classification is clearly lower than on validation. The best epochs, runs and model were chosen on the
+  validation images, so those scores were too optimistic. This is why a separate test set matters.
+- Meningioma is the main weakness: 39 of the 51 mistakes. All 16 missed tumors are meningiomas.
+- Those misses cost 0.013 Dice, because no outline is drawn after a "no tumor" answer.
+- The model is too sure of itself. When its confidence averaged 99.7%, it was right 97.0% of the time.
+
+**Limits:** the test images come from the same dataset, so this says little about scans from other hospitals.
+The LGG check suggests that the system would struggle there. The intervals treat images as independent, but
+some come from the same patient. One test image has a doubtful label, as described in
+[DATASETS.md](DATASETS.md).
+
+**Problems:** one test in the code passed or failed by luck, and it stopped the first attempt before any test
+image was used. All tests now use a fixed random seed.
+
+**Next:** choose a backend host, redesign the web page with Shoyal, and prepare the viva.

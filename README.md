@@ -17,9 +17,24 @@ what the model looked at.
 ## Status
 
 The project is being rebuilt on `feature/rebuild-v2`. The models, API, web page and Docker files are
-built. The final test has not been run. See the
+built, and the final test is done. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
+
+## Results
+
+One final run on BRISC's 1,000 test images, after removing every similar image from training:
+
+| Measure | Result |
+|---|---|
+| Classification macro-F1 | 0.949 (95% interval 0.935 to 0.962) |
+| Tumors called "no tumor" | 16 of 860 |
+| Healthy scans called tumor | 0 of 140 |
+| Mean outline Dice on tumor images, full system | 0.785 |
+
+**Known limits:** meningioma is missed most often and glioma outlines are the weakest. Contrast agent can
+sway the classifier, so it may fail on scans from other sources. The heatmap does not show where the tumor
+is. Details are in the [progress log](docs/PROGRESS.md).
 
 ## Set up on Windows (Git Bash)
 
