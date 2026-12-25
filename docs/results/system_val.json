@@ -2,27 +2,27 @@
   "split": "val",
   "images": 548,
   "classification": {
-    "accuracy": 0.9927007299270073,
+    "accuracy": 0.9945255474452555,
     "macro": {
-      "precision": 0.9929615342730547,
-      "recall": 0.9929067156562563,
-      "f1-score": 0.9929157546977299
+      "precision": 0.9947619047619047,
+      "recall": 0.9948122065727699,
+      "f1-score": 0.9947617225368641
     },
     "per_class": {
       "glioma": {
-        "precision": 0.9856115107913669,
-        "recall": 0.9927536231884058,
-        "f1-score": 0.9891696750902527
+        "precision": 0.9857142857142858,
+        "recall": 1.0,
+        "f1-score": 0.9928057553956835
       },
       "meningioma": {
-        "precision": 0.9928571428571429,
-        "recall": 0.9788732394366197,
-        "f1-score": 0.9858156028368794
+        "precision": 1.0,
+        "recall": 0.9859154929577465,
+        "f1-score": 0.9929078014184397
       },
       "notumor": {
-        "precision": 0.9933774834437086,
-        "recall": 1.0,
-        "f1-score": 0.9966777408637874
+        "precision": 0.9933333333333333,
+        "recall": 0.9933333333333333,
+        "f1-score": 0.9933333333333333
       },
       "pituitary": {
         "precision": 1.0,
@@ -32,21 +32,21 @@
     },
     "confusion_matrix": [
       [
-        137,
-        1,
+        138,
+        0,
         0,
         0
       ],
       [
-        2,
-        139,
+        1,
+        140,
         1,
         0
       ],
       [
+        1,
         0,
-        0,
-        150,
+        149,
         0
       ],
       [
@@ -59,64 +59,79 @@
   },
   "macro_f1_by_plane": {
     "axial": 0.9940893470790378,
-    "coronal": 0.9951560316721006,
-    "sagittal": 0.9899801587301587
+    "coronal": 0.9949140474010782,
+    "sagittal": 0.995000495000495
   },
   "calibration": {
-    "expected_calibration_error": 0.00623216235289605,
-    "brier_score": 0.009689825879678628,
+    "expected_calibration_error": 0.00560111710189913,
+    "brier_score": 0.01113390773792808,
     "reliability": [
       {
-        "confidence": 0.5833936134974161,
-        "accuracy": 0.3333333333333333,
-        "images": 3
-      },
-      {
-        "confidence": 0.7574294209480286,
-        "accuracy": 0.5,
-        "images": 4
-      },
-      {
-        "confidence": 0.863412876923879,
+        "confidence": 0.4162439703941345,
         "accuracy": 1.0,
+        "images": 1
+      },
+      {
+        "confidence": 0.5443453192710876,
+        "accuracy": 1.0,
+        "images": 2
+      },
+      {
+        "confidence": 0.6159987449645996,
+        "accuracy": 1.0,
+        "images": 1
+      },
+      {
+        "confidence": 0.7411942481994629,
+        "accuracy": 0.6666666666666666,
         "images": 6
       },
       {
-        "confidence": 0.9984751332586057,
+        "confidence": 0.864877712726593,
         "accuracy": 1.0,
-        "images": 535
+        "images": 5
+      },
+      {
+        "confidence": 0.9982505977489264,
+        "accuracy": 0.99812382739212,
+        "images": 533
       }
     ]
   },
   "calibration_with_temperature": {
-    "temperature": 0.9446082256092158,
-    "expected_calibration_error": 0.0035789383895014123,
-    "brier_score": 0.009718927008447538,
+    "temperature": 0.8337683011170288,
+    "expected_calibration_error": 0.006491304368591393,
+    "brier_score": 0.011023811220510178,
     "reliability": [
       {
-        "confidence": 0.5813657327386563,
-        "accuracy": 0.5,
-        "images": 2
-      },
-      {
-        "confidence": 0.6108235878335831,
-        "accuracy": 0.0,
+        "confidence": 0.43198166143998973,
+        "accuracy": 1.0,
         "images": 1
       },
       {
-        "confidence": 0.761818515541715,
-        "accuracy": 0.6666666666666666,
+        "confidence": 0.5646093415592753,
+        "accuracy": 1.0,
+        "images": 2
+      },
+      {
+        "confidence": 0.6404200967538003,
+        "accuracy": 1.0,
+        "images": 1
+      },
+      {
+        "confidence": 0.7663647822136401,
+        "accuracy": 0.5,
+        "images": 4
+      },
+      {
+        "confidence": 0.8383895899483491,
+        "accuracy": 1.0,
         "images": 3
       },
       {
-        "confidence": 0.8591003040058104,
-        "accuracy": 0.8333333333333334,
-        "images": 6
-      },
-      {
-        "confidence": 0.9986051384076943,
-        "accuracy": 1.0,
-        "images": 536
+        "confidence": 0.9985261915759607,
+        "accuracy": 0.9981378026070763,
+        "images": 537
       }
     ]
   },
@@ -124,7 +139,7 @@
     "tumor_images": 398,
     "tumors_called_no_tumor": 1,
     "healthy_images": 150,
-    "healthy_called_tumor": 0,
+    "healthy_called_tumor": 1,
     "healthy_with_an_outline": 0
   },
   "segmentation": {
@@ -145,16 +160,16 @@
   },
   "heatmap": {
     "correct_predictions": {
-      "images": 394,
-      "peak_inside_tumor": 0.3350253807106599,
-      "mean_heat_inside_tumor": 0.11342191594432771,
-      "median_focus": 6.130627995582216
+      "images": 396,
+      "peak_inside_tumor": 0.35353535353535354,
+      "mean_heat_inside_tumor": 0.13508145390728696,
+      "median_focus": 7.80521873660874
     },
     "wrong_predictions": {
-      "images": 4,
-      "peak_inside_tumor": 0.25,
-      "mean_heat_inside_tumor": 0.04767882369909645,
-      "median_focus": 2.685637315673508
+      "images": 2,
+      "peak_inside_tumor": 0.0,
+      "mean_heat_inside_tumor": 0.05470079973574234,
+      "median_focus": 3.029828355444725
     }
   }
 }
