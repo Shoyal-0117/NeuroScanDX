@@ -453,14 +453,14 @@ image was used. All tests now use a fixed random seed.
 
 **Next:** accounts and a usage log, then the new page design.
 
-## 25 Dec 2026: accounts, clinics, usage log (server part)
+## 25 Dec 2026: accounts, clinics, usage log and PDF summary (server part)
 
 **What:** people sign up as doctor, radiologist or student. An admin approves each person and each clinic
 before they can analyze a scan. Approved clinics get a code that their staff use to join. The server logs who
-did what and when. The web pages for this come after the design is
+did what and when, and can return a one-page PDF summary. The web pages for this come after the design is
 approved.
 
-**Why:** Shoyal asked for logins, clinic registration, a usage log. The site cannot check a medical
+**Why:** Shoyal asked for logins, clinic registration, a usage log and a PDF. The site cannot check a medical
 or college ID by itself, so a person does it.
 
 **How it works:**
@@ -472,16 +472,19 @@ or college ID by itself, so a person does it.
   only its SHA-256 fingerprint. A login ends after 12 hours or at log out.
 - **Who sees which log lines:** you see your own, a clinic manager the clinic's, an admin all.
 - **Not stored:** scans, file names and patient names. A line holds only the predicted class and confidence.
+- **PDF:** the browser sends the scan again and the server repeats the analysis, because nothing is stored
+  and numbers sent by a browser could have been changed.
 
 **Make the first admin:** `python -m scripts.create_admin`. Nobody can sign up as admin on the web page.
 
-**Results:** `pip-audit` reports one
+**Results:** all 142 Python tests pass, 20 of them new. `pip-audit` reports one
 known problem, CVE-2026-137940 in Pillow 13.0.0, with no fixed version yet. It affects only the ImageMath
 functions on 32-bit images such as TIFF. This app does not use ImageMath and accepts only PNG and JPEG.
 
 **Problem:** the slow password hash made the new tests take 35 seconds. Tests now use a fast setting and take
 5 seconds. The real setting is unchanged.
 
-**Limits:** there is no password reset and no email check yet.
+**Limits:** there is no password reset and no email check yet. PDF names in Hindi or other non-Latin letters
+appear as question marks.
 
 **Next:** Shoyal approves the design, then the new pages are built.

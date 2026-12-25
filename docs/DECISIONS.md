@@ -45,6 +45,7 @@ Approved later the same day:
 | Clinics register and get a join code | Staff can be linked to the right clinic |
 | Usage log without scans, file names or patient names | Shows who used it without storing medical data |
 | SQLite through SQLAlchemy (technical choice by Claude) | One file, no server, and PostgreSQL stays possible |
+| fpdf2 for the PDF summary (technical choice by Claude) | Small, and needs no browser or system program |
 
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review
 

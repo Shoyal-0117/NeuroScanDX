@@ -59,6 +59,7 @@ Each part has one job and a fixed input and output, so one part can change witho
 | SQLite database | Accounts and the log need saving, and one file needs no server | Not made for many writes at once, then PostgreSQL |
 | An admin approves accounts | No free service can check a medical or college ID | Someone has to do it by hand |
 | Login token in a cookie, checked in the database | Log out works at once, and page scripts cannot steal it | One database lookup per request |
+| PDF repeats the analysis | No scan has to be stored | The models run twice |
 | Images returned inside JSON | One request gives the full result | Replies are larger |
 
 ## 5. What can go wrong?

@@ -1,9 +1,12 @@
-"""Accounts, approval, clinics, and the usage log: who may do what, and what is stored."""
+"""Accounts, approval, clinics, the usage log and the PDF: who may do what, and what is stored."""
 
+import io
 import re
 from datetime import timedelta
 
+import numpy as np
 import pytest
+from PIL import Image
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -11,7 +14,7 @@ from backend.database import Clinic, LogEntry, Login, User, now
 from backend.services.access import COOKIE
 from backend.services.passwords import hash_password, password_matches
 from scripts.create_admin import create_admin
-from tests.test_api import PASSWORD, add_person, log_in, make_client, scan, send
+from tests.test_api import NO_TUMOR, PASSWORD, add_person, log_in, make_client, scan, send
 
 __all__ = ["scan"]  # a fixture from the API tests
 
@@ -58,6 +61,7 @@ def test_nothing_works_without_a_login(client, scan):
         assert client.get(path).status_code == 401
     for path in ("/admin/users", "/admin/clinics", "/admin/log"):
         assert client.get(path).status_code == 401
+    assert client.post("/report", files={"file": scan}).status_code == 401
     assert review(client, "users", 1).status_code == 401
 
 
@@ -245,3 +249,29 @@ def test_create_admin_uses_the_sign_up_rules(client):
             create_admin(database, "Other", "other@example.com", "short")
         assert len(database.scalars(select(User)).all()) == 1
     assert log_in(client, "Owner").json()["role"] == "admin"
+
+
+@pytest.mark.parametrize("logits", ([4.0, 0, 0, 0], NO_TUMOR))
+def test_pdf_summary(scan, logits):
+    with make_client(logits) as client:
+        reply = client.post("/report", files={"file": ("a.png", scan, "image/png")})
+        assert client.get("/history").json()["lines"][0]["action"] == "downloaded a PDF"
+    assert reply.status_code == 200
+    assert reply.headers["content-type"] == "application/pdf"
+    assert "attachment" in reply.headers["content-disposition"]
+    assert reply.content.startswith(b"%PDF")
+
+
+def test_pdf_works_for_names_and_shapes_the_font_does_not_expect():
+    tall = np.zeros((900, 200), dtype=np.uint8)
+    tall[200:700, 40:160] = 120
+    buffer = io.BytesIO()
+    Image.fromarray(tall).save(buffer, "PNG")
+    with make_client(signed_in=False) as client:
+        add_person(client, "Reader")
+        with Session(client.app.state.engine) as database:
+            database.scalar(select(User)).name = "शोयल"
+            database.commit()
+        log_in(client, "Reader")
+        reply = client.post("/report", files={"file": ("a.png", buffer.getvalue(), "image/png")})
+    assert reply.status_code == 200
