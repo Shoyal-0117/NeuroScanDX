@@ -375,3 +375,32 @@ so a slice without a visible one is not a healthy scan. LGG is the harder and fa
 **Next:** we continue with the improved classifier. The first one is kept, and Shoyal can still switch until
 the models are frozen. Then repeat the system evaluation, check the app with the real models, and run the
 final test once.
+
+## App check with the real models (25 Dec 2026)
+
+**What we did:** started the API and the web page on the laptop with the improved classifier and the U-Net,
+then sent one validation image per class.
+
+**Results:** all four answers were right, in 0.06 to 0.16 s each on the processor. A text file was refused
+with a clear message. A glioma scan uploaded through the page showed its label, outline and scores.
+
+**Full system with the improved classifier (548 validation images):**
+
+| Measure | First classifier | Improved |
+|---|---|---|
+| Macro-F1 | 0.993 | 0.995 |
+| Wrong answers | 4 | 3 |
+| Tumors called "no tumor" | 1 of 398 | 1 of 398 |
+| Healthy scans called tumor | 0 of 150 | 1 of 150 |
+| Outline Dice on tumor images, full system | 0.798 | 0.798 |
+| Calibration error, before and after temperature scaling | 0.006, 0.004 | 0.006, 0.007 |
+| Hottest point of the heatmap lies on the tumor | 34% | 35% |
+
+One image more or less proves nothing, so the reason to prefer the improved model is the shortcut check.
+Temperature scaling did not help it, so the app does not use it.
+
+**Problems:** the heatmap still points at the tumor in only a third of cases. Do not present it as showing
+where the tumor is.
+
+**Next:** Shoyal confirms the frozen models, then the final test runs once. It scores the full system, and
+also the first classifier for comparison. The improved system stays the main result, whatever the numbers.

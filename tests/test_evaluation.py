@@ -1,6 +1,8 @@
 """The evaluation must measure what it claims, and must protect the test split."""
 
+import json
 import sys
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -10,6 +12,8 @@ from PIL import Image
 from torch import nn
 
 from backend.services.inference import Pipeline
+from models.classifier.model import build_model
+from models.classifier.model import save_checkpoint as save_classifier
 from models.classifier.robust import NO_TUMOR, add_edited_images
 from models.evaluation import evaluate as evaluation
 from models.evaluation.hide_tumor import grow, other_side, paint_over
@@ -22,6 +26,8 @@ from models.evaluation.measures import (
     heatmap_on_tumor,
 )
 from models.evaluation.shortcuts import load_lgg_pairs
+from models.segmenter.unet import UNet
+from models.segmenter.unet import save_checkpoint as save_segmenter
 
 
 def test_calibration_error_is_the_gap_between_confidence_and_accuracy():
@@ -220,3 +226,41 @@ def test_lgg_pairs_use_the_folders_made_by_the_download_script(tmp_path):
     }
     before, after = pairs[True]
     assert before.max() == 40 and after.max() == 160
+
+
+def test_full_command_writes_one_report(monkeypatch, tmp_path):
+    """Run the real command on two images, so the one-time final test cannot fail on a detail."""
+    scan = np.zeros((64, 64), np.uint8)
+    scan[8:56, 8:56] = 90
+    Image.fromarray(scan).save(tmp_path / "scan.png")
+    Image.fromarray(np.where(scan > 0, 255, 0).astype(np.uint8)).save(tmp_path / "mask.png")
+    rows = [
+        ("a", "scan.png", "mask.png", "glioma", "axial"),
+        ("b", "scan.png", "", "notumor", "axial"),
+    ]
+    table = pd.DataFrame(rows, columns=["image_id", "image", "mask", "label", "plane"])
+    table.to_csv(tmp_path / "brisc_test.csv", index=False)
+    (tmp_path / "system_val.json").write_text(
+        '{"calibration_with_temperature": {"temperature": 1.5}}'
+    )
+    save_classifier(tmp_path / "c.pt", build_model("resnet18", pretrained=False), "resnet18")
+    save_segmenter(tmp_path / "s.pt", UNet((4, 8)), (4, 8))
+    for name, value in {
+        "RESULTS_DIR": tmp_path,
+        "DETAILS_DIR": tmp_path / "details",
+        "CLASSIFIER": tmp_path / "c.pt",
+        "FIRST_CLASSIFIER": tmp_path / "c.pt",
+        "SEGMENTER": tmp_path / "s.pt",
+        "evaluate": partial(evaluation.evaluate, split_dir=tmp_path, raw_dir=tmp_path),
+        "load_split": partial(evaluation.load_split, split_dir=tmp_path, raw_dir=tmp_path),
+    }.items():
+        monkeypatch.setattr(evaluation, name, value)
+    monkeypatch.setattr(sys, "argv", ["evaluate", "--split", "test", "--final-test"])
+
+    evaluation.main()
+
+    report = json.loads((tmp_path / "system_test.json").read_text())
+    assert report["split"] == "test" and report["images"] == 2
+    assert report["calibration_with_temperature"]["temperature"] == 1.5
+    # Both are the same model here, so both parts of the report must agree.
+    assert report["first_classifier_for_comparison"] == report["classification"]

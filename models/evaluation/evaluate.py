@@ -20,8 +20,11 @@ from sklearn.metrics import classification_report, confusion_matrix
 
 from backend.services.inference import NO_TUMOR, Pipeline
 from backend.services.preprocessing import decode_image, find_frame
-from models.classifier.model import CLASS_NAMES
+from models.classifier.compare import BEST_MODEL as FIRST_CLASSIFIER
+from models.classifier.data import load_split
+from models.classifier.model import CLASS_NAMES, load_checkpoint
 from models.classifier.robust import BEST_MODEL as CLASSIFIER
+from models.classifier.train import predict
 from models.common import RAW_DIR, ROOT, SPLIT_DIR
 from models.evaluation.measures import (
     apply_temperature,
@@ -160,6 +163,17 @@ def evaluate(
     return {"split": split, **summarise(table, temperature)}, table
 
 
+def score_first_classifier(split: str, device: str) -> dict:
+    """Score the classifier from before the shortcut fix, only to compare both in the report."""
+    images, labels, _ = load_split(split)
+    model = load_checkpoint(FIRST_CLASSIFIER, device)[0]
+    predicted = predict(model, images, torch.device(device)).argmax(dim=1)
+    names = np.array(CLASS_NAMES)
+    return classification_scores(
+        pd.DataFrame({"true": names[labels.numpy()], "predicted": names[predicted.numpy()]})
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", choices=("val", "test"), default="val")
@@ -181,7 +195,9 @@ def main() -> None:
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     pipeline = Pipeline.from_files(CLASSIFIER, SEGMENTER, device)
+    first = score_first_classifier(arguments.split, device)
     summary, table = evaluate(pipeline, arguments.split, temperature)
+    summary["first_classifier_for_comparison"] = first
 
     DETAILS_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(DETAILS_DIR / f"{arguments.split}_images.csv", index=False)
