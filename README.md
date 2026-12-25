@@ -77,6 +77,8 @@ python -m models.evaluation.shortcuts   # does the classifier look at the tumor?
 
 ## Run the app
 
+On Windows, `start_demo.bat` starts everything. The [demo guide](docs/START_DEMO.md) shows what to present.
+
 It needs both weight files: `models/classifier/weights/best_model_robust.pt` and
 `models/segmenter/weights/best_unet.pt`. They are not on GitHub.
 
