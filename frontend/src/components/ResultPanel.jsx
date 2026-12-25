@@ -40,7 +40,7 @@ export default function ResultPanel({ result }) {
         <h2>Reading the scan</h2>
         <p className="mt-1.5 text-soft">
           {result.tumor_share > 0 &&
-            `The outlined area covers ${percent(result.tumor_share, 1)} of the image. `}
+            `The outlined area covers ${percent(result.tumor_share, 1)} of the image. The green box surrounds it. `}
           {result.label === "notumor"
             ? "No outline is drawn, because no tumor was predicted. The heatmap is often spread out in this case."
             : "The heatmap shows what influenced the answer. It does not mark the tumor."}{" "}

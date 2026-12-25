@@ -9,12 +9,15 @@ const TUMOR = {
   confidence: 0.93,
   probabilities: { glioma: 0.93, meningioma: 0.05, notumor: 0.01, pituitary: 0.01 },
   tumor_share: 0.042,
+  tumor_boxes: [{ x: 20, y: 30, width: 40, height: 50 }],
+  image_width: 200,
+  image_height: 100,
   warnings: [],
   image_png: PNG,
   heatmap_png: PNG,
   mask_png: PNG,
 };
-const NO_TUMOR = { ...TUMOR, label: "notumor", tumor_share: null, mask_png: null };
+const NO_TUMOR = { ...TUMOR, label: "notumor", tumor_share: null, tumor_boxes: [], mask_png: null };
 const CLINIC = {
   id: 1,
   name: "Demo Clinic",
@@ -192,12 +195,28 @@ test("shows the prediction and lets the user switch layers", async () => {
   expect(screen.queryByAltText(/tumor outline/i)).not.toBeInTheDocument();
 });
 
+test("marks the tumor with a labelled box in a second image", async () => {
+  const { user } = await analyze(reply(TUMOR));
+  const image = await screen.findByRole("img", { name: /box around the predicted glioma/i });
+  expect(within(image).getByText("Glioma")).toBeInTheDocument();
+  expect(image.querySelector("rect")).toHaveAttribute("width", "40");
+  await user.click(screen.getByRole("button", { name: "Tumor box" }));
+  expect(image).not.toBeInTheDocument();
+});
+
+test("draws no box when the outline step finds nothing", async () => {
+  await analyze(reply({ ...TUMOR, tumor_share: 0, tumor_boxes: [] }));
+  expect(await screen.findByRole("heading", { name: "Glioma" })).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: /box around/i })).not.toBeInTheDocument();
+});
+
 test("explains a result without a tumor", async () => {
   await analyze(reply(NO_TUMOR));
   expect(await screen.findByRole("heading", { name: "No tumor" })).toBeInTheDocument();
   expect(screen.getByText(/no outline is drawn/i)).toBeInTheDocument();
   expect(screen.getByAltText(/heatmap/i)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Tumor outline" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: /box around/i })).not.toBeInTheDocument();
 });
 
 test("never claims to be completely sure", async () => {

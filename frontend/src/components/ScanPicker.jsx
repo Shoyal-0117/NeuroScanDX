@@ -15,7 +15,7 @@ export default function ScanPicker({ onPick }) {
 
   return (
     <label
-      className={`absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-4 p-6 text-center has-focus-visible:outline-3 has-focus-visible:-outline-offset-6 has-focus-visible:outline-action ${isOver ? "ring-4 ring-action ring-inset" : ""}`}
+      className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 p-6 text-center max-lg:aspect-square has-focus-visible:outline-3 has-focus-visible:-outline-offset-6 has-focus-visible:outline-action ${isOver ? "ring-4 ring-action ring-inset" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         setIsOver(true);

@@ -527,3 +527,20 @@ the usage log worked. All 48 API tests and 30 page tests passed there.
 
 **Problem:** the page, PDF and log rounded 99.6% to "100% confidence", but the model is never certain and is
 known to be too sure of itself. They now show one decimal, and "over 99.9%" above that.
+
+## 25 Dec 2026: tumor box image
+
+**What:** the result page and the PDF show a second picture: the plain scan with a neon green box around the
+tumor and the predicted type as a tag. A "Tumor box" button hides it.
+
+**Why:** Shoyal asked for it while testing. It shows at one glance where the model sees the tumor.
+
+**How it works:** the box comes from the U-Net's outline, not from the heatmap. The hottest point of the
+heatmap lay on the tumor in only 38% of the test images, so a box from it would often be in the wrong place.
+Each separate outlined region gets a box if it is at least a tenth of the largest one. Without an outline
+there is no box. SciPy finds the regions, so it is now a requirement of the API as well.
+
+**Results:** 33 page tests and 39 API, account and box tests pass. Checked in a browser on desktop and phone
+size, and in the PDF.
+
+**Limits:** the box is only as good as the outline. The tag names the predicted type, which can be wrong.

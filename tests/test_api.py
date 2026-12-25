@@ -97,6 +97,9 @@ def test_tumor_reply_has_every_layer(scan):
     assert body["warnings"] == []
     assert "not a diagnostic tool" in body["disclaimer"]
     assert body["tumor_share"] == pytest.approx(30 * 40 / (180 * 240), rel=0.1)
+    # The bright area is at x 100 to 140 and y 60 to 90. The box adds a margin of 4 pixels.
+    assert (body["image_width"], body["image_height"]) == (240, 180)
+    assert list(body["tumor_boxes"][0].values()) == pytest.approx([96, 56, 48, 38], abs=4)
     for name in ("image_png", "heatmap_png", "mask_png"):
         assert open_png(body[name]).size == (240, 180)
     mask = np.asarray(open_png(body["mask_png"]))
@@ -108,6 +111,7 @@ def test_no_tumor_reply_has_no_mask(scan):
         body = send(client, scan).json()
     assert body["label"] == "notumor"
     assert body["mask_png"] is None and body["tumor_share"] is None
+    assert body["tumor_boxes"] == []
 
 
 def test_doubtful_results_carry_warnings(scan):

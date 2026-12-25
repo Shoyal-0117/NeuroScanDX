@@ -47,6 +47,7 @@ Approved later the same day:
 | SQLite through SQLAlchemy (technical choice by Claude) | One file, no server, and PostgreSQL stays possible |
 | Dark reading room design with a light mode | Chosen by Shoyal and approved in Figma |
 | One branch per feature | An error is easy to trace and undo |
+| Neon box from the U-Net outline, not the heatmap | Asked for by Shoyal. The heatmap often misses the tumor |
 | fpdf2 for the PDF summary (technical choice by Claude) | Small, and needs no browser or system program |
 
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review
