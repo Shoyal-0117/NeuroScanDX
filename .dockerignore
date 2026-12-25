@@ -1,0 +1,7 @@
+# Send only what the API image needs.
+*
+!backend
+!models
+!scripts/create_admin.py
+**/__pycache__
+**/.env
