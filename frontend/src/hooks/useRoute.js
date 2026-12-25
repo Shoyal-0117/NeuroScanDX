@@ -5,7 +5,7 @@ function subscribe(listener) {
   return () => window.removeEventListener("hashchange", listener);
 }
 
-/** The page name from the address, for example "history" from "#/history". */
+/** The part of the address after "#/", for example "history" or "patients/12". */
 export const useRoute = () =>
   useSyncExternalStore(subscribe, () => window.location.hash.replace(/^#\/?/, "") || "home");
 

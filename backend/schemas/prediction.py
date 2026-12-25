@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.schemas.patients import ScanDetails
+
 DISCLAIMER = "Academic demo, not a diagnostic tool. Do not use it for medical decisions."
 CLASS_TITLES = {
     "glioma": "Glioma",
@@ -38,6 +40,9 @@ class Prediction(BaseModel):
     image_width: int = Field(description="Size of the uploaded image, which the boxes refer to")
     image_height: int
     warnings: list[str]
+    details: ScanDetails | None = Field(
+        description="Patient and scan details from a DICOM file. Null for PNG and JPEG"
+    )
     image_png: str = Field(description="The scan as a base64 PNG")
     heatmap_png: str = Field(description="Transparent Grad-CAM layer as a base64 PNG")
     mask_png: str | None = Field(description="Transparent tumor layer as a base64 PNG, or null")

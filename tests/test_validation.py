@@ -7,7 +7,8 @@ import pytest
 from PIL import Image
 
 from backend.services.preprocessing import InvalidImageError
-from backend.services.validation import MAX_BYTES, validate_upload
+from backend.services.uploads import read_upload
+from backend.services.validation import MAX_BYTES
 
 
 def png(pixels: np.ndarray) -> bytes:
@@ -25,7 +26,7 @@ def scan():
 
 
 def test_scan_is_accepted(scan):
-    assert validate_upload(png(scan)).shape == (200, 200)
+    assert read_upload(png(scan)).grey.shape == (200, 200)
 
 
 def colour_photo():
@@ -43,8 +44,8 @@ def document():
     [
         (b"", "empty"),
         (b"\x89PNG\r\n\x1a\n" + bytes(MAX_BYTES), "larger than 10 MB"),
-        (b"GIF89a....", "Only PNG and JPEG"),
-        (b"<script>alert(1)</script>", "Only PNG and JPEG"),
+        (b"GIF89a....", "Only DICOM, PNG and JPEG"),
+        (b"<script>alert(1)</script>", "Only DICOM, PNG and JPEG"),
         (b"\xff\xd8\xff broken", "not a readable"),
         (colour_photo(), "does not look like"),
         (document(), "does not look like"),
@@ -54,4 +55,4 @@ def document():
 )
 def test_bad_uploads_are_rejected(data, message):
     with pytest.raises(InvalidImageError, match=message):
-        validate_upload(data)
+        read_upload(data)

@@ -15,9 +15,7 @@ from backend.schemas.prediction import format_probability
 from backend.services.access import COOKIE
 from backend.services.passwords import hash_password, password_matches
 from scripts.create_admin import create_admin
-from tests.test_api import NO_TUMOR, PASSWORD, add_person, log_in, make_client, scan, send
-
-__all__ = ["scan"]  # a fixture from the API tests
+from tests.test_api import NO_TUMOR, PASSWORD, add_person, log_in, make_client, send
 
 
 def sign_up(client, name="Asha", **changes):

@@ -22,13 +22,19 @@ def _has_image_signature(data: bytes) -> bool:
     return data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")
 
 
-def check_looks_like_scan(data: bytes) -> None:
+def check_size(data: bytes) -> None:
+    if not data:
+        raise InvalidImageError("The file is empty.")
+    if len(data) > MAX_BYTES:
+        raise InvalidImageError("The file is larger than 10 MB.")
+
+
+def check_looks_like_scan(image: Image.Image) -> None:
     """Reject obvious non-scans, such as colour photos and documents.
 
     This is a weak guard. It cannot tell MRI from CT, or a brain from another body part.
     """
-    with Image.open(io.BytesIO(data)) as image:
-        rgb = image.convert("RGB")
+    rgb = image.convert("RGB")
     rgb.thumbnail((256, 256))
     pixels = np.asarray(rgb, dtype=np.float32)
     grey = pixels.mean(axis=2)
@@ -48,14 +54,11 @@ def check_looks_like_scan(data: bytes) -> None:
         raise InvalidImageError("This does not look like a brain MRI slice.")
 
 
-def validate_upload(data: bytes) -> np.ndarray:
+def validate_picture(data: bytes) -> np.ndarray:
     """Return the greyscale image, or raise InvalidImageError with a message for the user."""
-    if not data:
-        raise InvalidImageError("The file is empty.")
-    if len(data) > MAX_BYTES:
-        raise InvalidImageError("The file is larger than 10 MB.")
     if not _has_image_signature(data):
-        raise InvalidImageError("Only PNG and JPEG images are accepted.")
+        raise InvalidImageError("Only DICOM, PNG and JPEG files are accepted.")
     grey = decode_image(data)
-    check_looks_like_scan(data)
+    with Image.open(io.BytesIO(data)) as image:
+        check_looks_like_scan(image)
     return grey

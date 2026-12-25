@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
-import { analyzeScan, findFileProblem } from "../api/client.js";
+import { analyzeScan, findFileProblem, isPicture } from "../api/client.js";
 
 const MAX_SCANS = 8; // keeps the browser's memory use small
+
+const forget = ({ url }) => url && URL.revokeObjectURL(url);
 
 /**
  * The scans of this visit. They live only in this browser tab, and are gone after log out or reload.
  * Kept above the pages, so a visit to History does not lose them.
  */
 export function useScans(onLoggedOut) {
-  const [scans, setScans] = useState([]); // newest first: { id, file, url, status, result, problem }
+  const [scans, setScans] = useState([]); // newest first: { id, file, url, status, result, problem, saved }
   const [selectedId, setSelectedId] = useState(null);
   const [fileProblem, setFileProblem] = useState(null);
   const nextId = useRef(1);
@@ -30,15 +32,16 @@ export function useScans(onLoggedOut) {
     const problem = findFileProblem(file);
     setFileProblem(problem);
     if (problem) return;
-    const scan = { id: nextId.current++, file, url: URL.createObjectURL(file), status: "working" };
-    for (const old of scans.slice(MAX_SCANS - 1)) URL.revokeObjectURL(old.url);
+    const url = isPicture(file) ? URL.createObjectURL(file) : null;
+    const scan = { id: nextId.current++, file, url, status: "working" };
+    scans.slice(MAX_SCANS - 1).forEach(forget);
     setScans((old) => [scan, ...old].slice(0, MAX_SCANS));
     setSelectedId(scan.id);
     analyze(scan);
   }
 
   function clear() {
-    for (const scan of scans) URL.revokeObjectURL(scan.url);
+    scans.forEach(forget);
     setScans([]);
     setSelectedId(null);
     setFileProblem(null);
@@ -49,6 +52,9 @@ export function useScans(onLoggedOut) {
     setFileProblem(null);
   }
 
+  /** Remember that the report of this scan is in a patient's record. */
+  const markSaved = (id, saved) => update(id, { saved });
+
   const selected = scans.find((scan) => scan.id === selectedId) ?? null;
-  return { scans, selected, fileProblem, add, analyze, select, clear };
+  return { scans, selected, fileProblem, add, analyze, select, markSaved, clear };
 }

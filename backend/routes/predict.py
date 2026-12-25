@@ -1,6 +1,5 @@
 from datetime import datetime
 
-import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 
 from backend.database import Action, User, write_log
@@ -16,7 +15,8 @@ from backend.services.boxes import find_boxes
 from backend.services.inference import PipelineResult
 from backend.services.rendering import render_heatmap, render_mask, render_scan
 from backend.services.report import build_report
-from backend.services.validation import MAX_BYTES, validate_upload
+from backend.services.uploads import Upload, read_upload
+from backend.services.validation import MAX_BYTES
 
 LOW_CONFIDENCE_WARNING = "The model is not confident about this result."
 DISAGREEMENT_WARNING = "The classifier predicts a tumor, but the outline step did not find one."
@@ -27,7 +27,7 @@ router = APIRouter(responses=errors)
 
 def analyze(
     request: Request, file: UploadFile, user: User, database: Database, action: Action
-) -> tuple[np.ndarray, PipelineResult]:
+) -> tuple[bytes, Upload, PipelineResult]:
     """Check the file, run the models, and write one line in the usage log either way.
 
     The log holds the answer, never the scan or its file name, which could contain a patient name.
@@ -38,8 +38,8 @@ def analyze(
     data = file.file.read(MAX_BYTES + 1)
     try:
         with request.app.state.analysis_slots:
-            grey = validate_upload(data)
-            result = request.app.state.pipeline.run_pipeline(grey)
+            upload = read_upload(data)
+            result = request.app.state.pipeline.run_pipeline(upload.grey)
     except Exception:
         write_log(database, Action.ANALYSIS_FAILED, user)
         database.commit()
@@ -51,7 +51,7 @@ def analyze(
         f"{CLASS_TITLES[result.label]}, {format_probability(result.confidence)}",
     )
     database.commit()
-    return grey, result
+    return data, upload, result
 
 
 def get_warnings(result: PipelineResult) -> list[str]:
@@ -67,18 +67,19 @@ def get_warnings(result: PipelineResult) -> list[str]:
 # block other requests.
 @router.post("/predict")
 def predict(request: Request, file: UploadFile, user: Analyst, database: Database) -> Prediction:
-    """Analyse one PNG or JPEG brain MRI slice. The upload is not stored."""
-    grey, result = analyze(request, file, user, database, Action.ANALYZED)
+    """Analyse one brain MRI slice: DICOM, PNG or JPEG. The upload is not stored."""
+    _, upload, result = analyze(request, file, user, database, Action.ANALYZED)
     return Prediction(
         label=result.label,
         confidence=result.confidence,
         probabilities=result.probabilities,
         tumor_share=None if result.mask is None else float(result.mask.mean()),
         tumor_boxes=[TumorBox.model_validate(box) for box in find_boxes(result.mask)],
-        image_width=grey.shape[1],
-        image_height=grey.shape[0],
+        image_width=upload.grey.shape[1],
+        image_height=upload.grey.shape[0],
         warnings=get_warnings(result),
-        image_png=render_scan(grey),
+        details=upload.details,
+        image_png=render_scan(upload.grey),
         heatmap_png=render_heatmap(result.heatmap),
         mask_png=None if result.mask is None else render_mask(result.mask),
     )
@@ -91,9 +92,9 @@ def report(request: Request, file: UploadFile, user: Analyst, database: Database
     Nothing is stored, so the browser sends the scan a second time. The models always give the same
     answer for the same scan, and numbers sent by a browser could have been changed.
     """
-    grey, result = analyze(request, file, user, database, Action.DOWNLOADED)
+    _, upload, result = analyze(request, file, user, database, Action.DOWNLOADED)
     pdf = build_report(
-        grey,
+        upload.grey,
         result,
         get_warnings(result),
         user=user,

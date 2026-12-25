@@ -10,24 +10,27 @@ import ClinicPage from "./pages/ClinicPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import PatientPage from "./pages/PatientPage.jsx";
+import PatientsPage from "./pages/PatientsPage.jsx";
 import SignupPage from "./pages/SignupPage.jsx";
 import WaitingPage from "./pages/WaitingPage.jsx";
 
 /** Menu entries for this account. The server checks every permission again. */
 function getMenu(account) {
-  const menu = [["about", "About the model"]];
-  if (!account) return menu;
-  menu.unshift(["history", "History"]);
-  if (account.can_analyze) {
-    menu.unshift(["analyze", "Analyze"]);
-    if (account.manages_clinic) menu.splice(2, 0, ["clinic", "My clinic"]);
-    if (account.role === "admin") menu.splice(-1, 0, ["admin", "Admin"]);
-  }
-  return menu;
+  const canAnalyze = account?.can_analyze;
+  return [
+    canAnalyze && ["analyze", "Analyze"],
+    canAnalyze && account.role !== "student" && ["patients", "Patients"],
+    canAnalyze && account.manages_clinic && ["clinic", "My clinic"],
+    account && ["history", "History"],
+    canAnalyze && account.role === "admin" && ["admin", "Admin"],
+    ["about", "About"],
+  ].filter(Boolean);
 }
 
 export default function App() {
   const route = useRoute();
+  const [name, id] = route.split("/");
   const [account, setAccount] = useState(undefined); // undefined until the server has answered
   const main = useRef(null);
   const scans = useScans(() => setAccount(null));
@@ -67,16 +70,17 @@ export default function App() {
   }
 
   const menu = getMenu(account);
-  const page = choosePage(route, account, menu);
+  const page = choosePage(name, account, menu);
 
   // Start each page at the top, and tell screen readers that it changed.
-  const previous = useRef(page);
+  const place = `${page}/${id ?? ""}`;
+  const previous = useRef(place);
   useEffect(() => {
-    if (previous.current === page) return;
-    previous.current = page;
+    if (previous.current === place) return;
+    previous.current = place;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
-  }, [page]);
+  }, [place]);
 
   const pages = {
     loading: () => null,
@@ -85,7 +89,9 @@ export default function App() {
     signup: () => <SignupPage onDone={handleLogIn} />,
     login: () => <LoginPage onDone={handleLogIn} />,
     waiting: () => <WaitingPage account={account} onRefresh={refreshAccount} />,
-    analyze: () => <AnalyzePage {...scans} />,
+    analyze: () => <AnalyzePage {...scans} canSave={account.role !== "student"} />,
+    patients: () =>
+      id ? <PatientPage key={id} id={id} /> : <PatientsPage clinic={account.clinic} />,
     history: () => <HistoryPage />,
     clinic: () => <ClinicPage />,
     admin: () => <AdminPage ownId={account.id} />,

@@ -1,15 +1,17 @@
-"""The database: people, clinics, logins and the usage log. No scan or patient name is ever stored.
+"""The database: people, clinics, logins, patient records and the usage log.
+
+A scan is only kept if someone saves it to a patient, as part of the finished PDF report.
 
 SQLite keeps everything in one file, which is enough for a demo on one computer. Setting
 DATABASE_URL to a PostgreSQL address would move it to a server without changing this code.
 """
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from fastapi import Request
-from sqlalchemy import ForeignKey, String, create_engine
+from sqlalchemy import ForeignKey, LargeBinary, String, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 
@@ -34,6 +36,10 @@ class Action(StrEnum):
     ANALYSIS_FAILED = "analysis failed"
     DOWNLOADED = "downloaded a PDF"
     REVIEWED = "reviewed an account"
+    REPORT_SAVED = "saved a patient report"
+    REPORT_OPENED = "opened a patient report"
+    PATIENT_OPENED = "opened a patient record"
+    PATIENT_DELETED = "deleted a patient record"
 
 
 def now() -> datetime:
@@ -82,6 +88,52 @@ class User(Base):
     def can_analyze(self) -> bool:
         clinic_is_fine = self.clinic is None or self.clinic.status == Status.APPROVED
         return self.status == Status.APPROVED and clinic_is_fine
+
+
+class Patient(Base):
+    """Belongs to a clinic, or to one person who has no clinic. Exactly one of the two is set."""
+
+    __tablename__ = "patients"
+    __table_args__ = (
+        UniqueConstraint("clinic_id", "number"),
+        UniqueConstraint("owner_id", "number"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    clinic_id: Mapped[int | None] = mapped_column(ForeignKey("clinics.id"))
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    number: Mapped[str] = mapped_column(String(60))  # the clinic's own number for this patient
+    name: Mapped[str] = mapped_column(String(80))
+    sex: Mapped[str] = mapped_column(String(6), default="")
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    reports: Mapped[list["PatientReport"]] = relationship(
+        back_populates="patient",
+        cascade="all, delete-orphan",
+        order_by="(PatientReport.exam_date.desc(), PatientReport.id.desc())",
+    )
+
+
+class PatientReport(Base):
+    """One analysis of one patient. Age and weight are here, because they change over the years."""
+
+    __tablename__ = "patient_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    exam_date: Mapped[date]
+    age: Mapped[int | None]
+    weight_kg: Mapped[float | None]
+    conditions: Mapped[str] = mapped_column(String(500), default="")
+    referred_by: Mapped[str] = mapped_column(String(80), default="")
+    body_part: Mapped[str] = mapped_column(String(40), default="")
+    analyzed_by: Mapped[str] = mapped_column(String(100))
+    label: Mapped[str] = mapped_column(String(12))
+    confidence: Mapped[float]
+    tumor_share: Mapped[float | None]
+    fingerprint: Mapped[str] = mapped_column(String(64))  # finds the same file saved twice
+    pdf: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)  # read only when opened
+    patient: Mapped[Patient] = relationship(back_populates="reports")
 
 
 class Login(Base):

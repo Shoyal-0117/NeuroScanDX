@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { getLog } from "../api/client.js";
 import { capitalize, formatTime, ROLE_NAMES } from "../format.js";
 import { useLoad } from "../hooks/useLoad.js";
+import Pager from "./Pager.jsx";
 import Problem from "./Problem.jsx";
 import Table from "./Table.jsx";
 
@@ -33,7 +34,6 @@ export default function LogTable({ path, show = [] }) {
       line.detail,
     ],
   }));
-  const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
   return (
     <>
       <Problem>{problem}</Problem>
@@ -43,29 +43,7 @@ export default function LogTable({ path, show = [] }) {
         rows={rows}
         empty="Nothing has been logged yet."
       />
-      {lastPage > 1 && (
-        <div className="mt-4 flex items-center gap-4">
-          <button
-            type="button"
-            className="btn btn-quiet btn-small"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Newer
-          </button>
-          <span className="text-soft">
-            Page {page} of {lastPage}
-          </span>
-          <button
-            type="button"
-            className="btn btn-quiet btn-small"
-            disabled={page >= lastPage}
-            onClick={() => setPage(page + 1)}
-          >
-            Older
-          </button>
-        </div>
-      )}
+      <Pager page={page} total={data.total} pageSize={PAGE_SIZE} onChange={setPage} />
     </>
   );
 }
