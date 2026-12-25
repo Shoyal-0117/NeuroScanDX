@@ -652,6 +652,13 @@ surest tumor is kept, or without a tumor the one that shows the most brain.
 **Results:** 199 Python and 38 page tests pass. In a browser, a simulated scan of 4 slices went from the machine
 to the inbox and into the PDF. The blank slice was skipped, and an unknown receiver name was refused.
 
+**With the trained models on the laptop** (validation images, sent as one scan): 17 healthy and 3 meningioma slices
+gave exactly 3 tumor slices in 2.0 seconds. 20 healthy slices gave none in 1.8 seconds.
+
+**False alarms add up:** the model wrongly flagged 1 of 150 healthy validation slices. If every slice behaved
+like that, about 1 in 8 healthy scans of 20 slices would be flagged. This is a rough estimate, and the reason
+why a person checks every scan.
+
 **Problem found on the way:** a picture turned into DICOM gave the model slightly different brightness values.
 The reader now uses the exact brightness range that the file names, so both give the same result.
 
