@@ -20,6 +20,17 @@ Two steps stay strict, because changing them later would make the results unfair
 Plan, approve, build, test, document, explain, commit. Each phase adds an entry to
 [PROGRESS.md](PROGRESS.md), and each design choice goes in [DECISIONS.md](DECISIONS.md).
 
+## Branches
+
+One branch per feature, so an error is easy to trace and undo:
+
+1. Start `feature/<name>` from `feature/rebuild-v2`, for example `feature/pdf-summary`.
+2. Commit there until its tests pass.
+3. Merge into `feature/rebuild-v2` with `--no-ff`, which keeps the feature visible as one merge.
+4. Keep the branch. `main` changes only by Pull Request.
+
+To undo a merged feature without losing history, run `git revert -m 1 <merge commit>`.
+
 ## Moving to another computer
 
 GitHub holds the code, docs and split lists. It does **not** hold datasets or trained weights.
