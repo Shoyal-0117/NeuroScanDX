@@ -1,0 +1,103 @@
+{
+  "brisc2025": {
+    "images": 6000,
+    "unreadable": [],
+    "different_sizes": 183,
+    "modes": {
+      "RGB": 3134,
+      "L": 2866
+    },
+    "byte_identical_extra_copies": 50,
+    "images_per_class": {
+      "test": {
+        "glioma": 254,
+        "meningioma": 306,
+        "notumor": 140,
+        "pituitary": 300
+      },
+      "train": {
+        "glioma": 1147,
+        "meningioma": 1329,
+        "notumor": 1067,
+        "pituitary": 1457
+      }
+    },
+    "test_images_seen_in_training": {
+      "test_images": 1000,
+      "byte_identical": 7,
+      "perceptual_hash": 324,
+      "correlation": {
+        "same_image": 571,
+        "same_image_or_likely_same_patient": 648
+      }
+    },
+    "share_512x512_per_class": {
+      "glioma": 1.0,
+      "meningioma": 0.85,
+      "notumor": 0.312,
+      "pituitary": 0.976
+    },
+    "masks": {
+      "masks": 4793,
+      "empty": 0,
+      "tumor_under_1_percent": 1867,
+      "with_grey_values": 4793
+    },
+    "images_also_in_nickparvar": {
+      "same_image": 4844,
+      "same_image_or_likely_same_patient": 4861
+    }
+  },
+  "nickparvar": {
+    "images": 7200,
+    "unreadable": [],
+    "different_sizes": 447,
+    "modes": {
+      "RGB": 4129,
+      "L": 3067,
+      "RGBA": 3,
+      "P": 1
+    },
+    "byte_identical_extra_copies": 187,
+    "images_per_class": {
+      "test": {
+        "glioma": 400,
+        "meningioma": 400,
+        "notumor": 400,
+        "pituitary": 400
+      },
+      "train": {
+        "glioma": 1400,
+        "meningioma": 1400,
+        "notumor": 1400,
+        "pituitary": 1400
+      }
+    },
+    "test_images_seen_in_training": {
+      "test_images": 1600,
+      "byte_identical": 0,
+      "perceptual_hash": 714,
+      "correlation": {
+        "same_image": 1096,
+        "same_image_or_likely_same_patient": 1189
+      }
+    }
+  },
+  "lgg": {
+    "images": 3929,
+    "unreadable": [],
+    "different_sizes": 1,
+    "modes": {
+      "RGB": 3929
+    },
+    "byte_identical_extra_copies": 0,
+    "patients": 110,
+    "images_without_mask_file": 0,
+    "masks": {
+      "masks": 3929,
+      "empty": 2556,
+      "tumor_under_1_percent": 313,
+      "with_grey_values": 0
+    }
+  }
+}

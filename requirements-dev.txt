@@ -1,0 +1,18 @@
+# Everything for local work: API, training, notebooks and tests.
+-r backend/requirements.txt
+
+# Data audit, training and plots
+scikit-learn==1.10.0
+pandas==3.1.2
+matplotlib==3.11.2
+ImageHash==5.0.3
+kaggle==2.2.6
+
+# Notebooks
+jupyterlab==4.7.0
+nbstripout==0.9.2
+
+# Tests and code style
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.8

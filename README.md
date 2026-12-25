@@ -1,140 +1,118 @@
 # NeuroScanDX
 
-*(internally referred to as BTDS — **B**rain **T**umor **D**etection & **S**egmentation — kept here for reference since it appears in early planning docs and commit history.)*
+A web demo that takes one 2D brain MRI slice, predicts the tumor type, outlines the tumor and shows
+what the model looked at.
 
-A web-based clinical-decision-support **demo** that classifies brain MRI scans for tumor presence/type and segments the tumor region, with visual overlays (segmentation mask + Grad-CAM heatmap).
+> **This is an academic demo, not a diagnostic tool.** Do not use it for medical decisions, and do not
+> upload real patient data.
 
-> ⚠️ **This is an academic demo, not a certified diagnostic tool.** It is not intended for real clinical use, and no output should be interpreted as implying clinical certainty.
+## How it works
 
-## What it does
+1. You upload a PNG or JPG slice.
+2. A classifier predicts glioma, meningioma, pituitary tumor or no tumor.
+3. If it predicts a tumor, a U-Net outlines the tumor region.
+4. Grad-CAM shows which areas influenced the prediction.
+5. The results page shows the label, confidence, outline and heatmap.
 
-1. User uploads a 2D MRI slice (PNG/JPG)
-2. A classifier (ResNet18 / EfficientNet-B0, transfer learning) predicts: **glioma / meningioma / pituitary / no tumor**
-3. If a tumor is predicted, a U-Net segmentation model localizes the tumor region
-4. Grad-CAM generates a heatmap showing what the classifier focused on
-5. Results (label, confidence, mask overlay, heatmap) are displayed on a results page
+## Status
 
-## Tech Stack
+The project is being rebuilt on `feature/rebuild-v2`. The models, API, accounts, web pages and Docker
+files are built, and the final test is done. See the
+[progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
+[way of working](docs/WORKFLOW.md).
 
-| Layer | Tech |
-| --- | --- |
-| ML | Python, PyTorch, OpenCV |
-| Backend | FastAPI |
-| Frontend | React (Vite) |
-| Deployment | Docker, Render/Railway |
+## Results
 
-## Evaluation Metrics (locked — do not report accuracy alone)
+One final run on BRISC's 1,000 test images, after removing every similar image from training:
 
-| Task | Metric |
-| --- | --- |
-| Classification | F1-score, Precision, Recall (per class) |
-| Segmentation | Dice coefficient, IoU |
+| Measure | Result |
+|---|---|
+| Classification macro-F1 | 0.949 (95% interval 0.935 to 0.962) |
+| Tumors called "no tumor" | 16 of 860 |
+| Healthy scans called tumor | 0 of 140 |
+| Mean outline Dice on tumor images, full system | 0.785 |
 
-Accuracy alone is misleading for segmentation (background pixels dominate) and insufficient for classification (masks class imbalance).
+**Known limits:** meningioma is missed most often and glioma outlines are the weakest. Contrast agent can
+sway the classifier, so it may fail on scans from other sources. The heatmap does not show where the tumor
+is. Details are in the [progress log](docs/PROGRESS.md).
 
-## Project Structure
+## Set up on Windows (Git Bash)
 
-```
-NeuroScanX/
-├── data/                  # raw / processed / split datasets (gitignored, not committed)
-├── notebooks/             # data exploration + training notebooks
-├── models/
-│   ├── classifier/        # classification model code + weights
-│   ├── segmenter/         # U-Net code + weights
-│   └── gradcam/           # Grad-CAM module
-├── backend/                # FastAPI app (routes, services, schemas)
-├── frontend/               # React app
-├── tests/                  # backend + inference tests
-├── docker-compose.yml
-├── Dockerfile.backend
-├── Dockerfile.frontend
-├── .env.example
-└── README.md
-```
-
-## Getting Started (Local Dev)
-
-### Prerequisites
-- Python 3.10+
-- Node.js 18+
-- (Optional) Docker + Docker Compose
-- Git Bash (Windows users — recommended over plain PowerShell/CMD)
-
-### Backend setup
-```bash
-python -m venv venv
-source venv/bin/activate          # Windows Git Bash: source venv/Scripts/activate
-pip install -r backend/requirements.txt
-cp .env.example .env              # then fill in values
-uvicorn backend.main:app --reload
-```
-
-### Frontend setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### Datasets
-Datasets are **not** committed to this repo (see `.gitignore`). Download separately:
-- [Kaggle: Brain Tumor MRI Dataset (Nickparvar)](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) — classification, 4-class
-- [Kaggle: LGG MRI Segmentation (Mateusz Buda)](https://www.kaggle.com/datasets/mateuszbuda/lgg-mri-segmentation) — segmentation, image+mask pairs
-
-Place downloaded data under `data/raw/`.
-
-## Model Interface Contract (FROZEN — flag before changing)
-
-| Model | Input shape | Output |
-| --- | --- | --- |
-| Classifier | `(3, 224, 224)` normalized tensor | 4-class softmax logits |
-| Segmenter (U-Net) | `(1 or 3, 256, 256)` normalized tensor | Binary mask, same H×W |
-
-Any change to these shapes ripples through preprocessing, training, and the backend inference pipeline — confirm with both teammates before altering.
-
-## Team Setup — One-Time Per Machine
-
-Both teammates must run this **individually** after cloning. It is not synced by `git push` — skipping it on either machine reintroduces notebook merge-conflict noise.
+1. Install [Git](https://git-scm.com/downloads) and Python 3.12. If `py --version` works, run
+   `py install 3.12`. Otherwise use the [Python website](https://www.python.org/downloads/).
+2. In the project folder, run the setup script. It installs everything inside `.venv`, stops at the
+   first error, and ends by checking the setup and running the tests.
 
 ```bash
-pip install nbstripout
-cd NeuroScanDX
-nbstripout --install
+bash scripts/setup_windows.sh        # add "cpu" at the end if you have no NVIDIA GPU
 ```
 
-Verify it's active:
+3. In every new terminal, activate the environment before using `python` or `pip`:
+
 ```bash
-git check-attr filter -- notebooks/test.ipynb
-# Expected: notebooks/test.ipynb: filter: nbstripout
+source .venv/Scripts/activate
 ```
 
-**What this does:** strips Jupyter notebook output/execution metadata automatically on commit, so re-running cells doesn't create false diffs or merge conflicts between teammates editing the same notebook.
+## Get the data
 
-## Branching Workflow
+```bash
+python -m scripts.download_data    # about 1.2 GB, no Kaggle login needed
+python -m scripts.audit_datasets   # optional: repeat our checks
+```
 
-- `main` is protected — no direct commits.
-- Work happens on `feature/<description>` branches, merged via Pull Request.
-- Suggested ownership split to minimize file conflicts:
-  - **Classifier track:** `models/classifier/`, `notebooks/01_*`, `notebooks/02_*`
-  - **Segmenter track:** `models/segmenter/`, `notebooks/03_*`
-- Always `git pull origin main` before branching off for a new session.
+The split lists are already in `data/splits/`. Do not run `make_splits` again unless the team agrees to
+change them.
+
+## Train
+
+Training needs an NVIDIA GPU to be practical. Finished runs are skipped if you repeat a command.
+
+```bash
+python -m models.classifier.compare     # ResNet18 against EfficientNet-B0, about 25 to 50 minutes
+python -m models.segmenter.train        # U-Net
+python -m models.classifier.robust      # improved classifier that relies more on the tumor
+python -m models.evaluation.evaluate    # whole system on the validation images
+python -m models.evaluation.shortcuts   # does the classifier look at the tumor?
+```
+
+## Run the app
+
+It needs both weight files: `models/classifier/weights/best_model_robust.pt` and
+`models/segmenter/weights/best_unet.pt`. They are not on GitHub.
+
+With Docker, run `docker compose up --build` and open http://localhost:5173. Without Docker, use two
+terminals:
+
+```bash
+uvicorn backend.main:app                # terminal 1, with .venv active
+cd frontend && npm ci && npm run dev    # terminal 2, needs Node.js 24
+```
+
+Only approved accounts can analyze a scan. Make the first admin with `python -m scripts.create_admin`, or in
+Docker with `docker compose exec api python -m scripts.create_admin`.
+
+To change a setting, copy `.env.example` to `.env`. Run the tests with `pytest`, and with `npm test`
+inside `frontend/`.
+
+## Folders
+
+| Folder | What goes in it |
+|---|---|
+| `data/` | Datasets, never committed. Only the lists in `data/splits/` are |
+| `notebooks/` | Data exploration and training notebooks |
+| `models/` | Classifier, U-Net segmenter and Grad-CAM code |
+| `backend/` | FastAPI app |
+| `frontend/` | React app |
+| `scripts/` | Command-line helpers |
+| `tests/` | Automated tests |
+| `docs/` | Datasets, decisions and progress log |
+
+## Git rules
+
+- Never commit to `main`. Work on a branch and merge by Pull Request.
+- Never commit datasets, model weights or `.env`.
 
 ## Team
 
-| Member | Role |
-| --- | --- |
-| Shoyal Haldar | Classification model + backend |
-| Ayaz Anwar | Segmentation model + frontend |
-
-## Project Status
-
-🚧 In progress — **Weekend 1: Setup & Foundations**
-
-See SRS / Build Approach docs for full weekend-by-weekend timeline.
-
-## Known Limitations
-
-- Works on 2D MRI slices only (not full 3D volumes)
-- Trained on public datasets — may not generalize to other scanner types/populations
-- Not HIPAA-compliant, not for real patient data
-- Decision-support demo only — does not imply clinical certainty
+**Shoyal Haldar** (project owner, currently building all tracks) and Ayaz Anwar, Inderprastha
+Engineering College.

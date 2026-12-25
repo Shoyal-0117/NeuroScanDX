@@ -1,0 +1,13 @@
+# Needed to run the API. Install torch and torchvision first (see README).
+torch==2.16.0
+torchvision==0.29.1
+fastapi==0.168.4
+uvicorn==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.37
+pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
+sqlalchemy==2.1.10
+fpdf2==2.9.0
