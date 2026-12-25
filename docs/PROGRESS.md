@@ -119,6 +119,36 @@ The 1,000 test images are still untouched. The test runs once, after every model
 as Shoyal approved on 25 Dec. The code is ready and locked behind a flag:
 `python -m models.evaluation.evaluate --split test --final-test`.
 
+## Phase 5: U-Net training (25 Dec 2026)
+
+**Built:** `models/segmenter/` (U-Net, data loading, scores, training), its tests, and
+[notebook 03](../notebooks/03_segmentation_train.ipynb) with the results.
+
+**How it works:** the U-Net shrinks the image step by step to understand it, then grows it back to draw the
+outline. Links between both halves keep fine details. It learns from scratch, from images with and without
+a tumor.
+
+**Why:** we wrote it ourselves to be able to explain every layer. The loss adds Dice, which protects small
+tumors, to cross-entropy, which judges each pixel.
+
+**Tools:** PyTorch, one RTX 4060 laptop, 16-bit maths for speed.
+
+**Commands:** `python -m models.segmenter.train`
+
+**Results (validation, not test):**
+
+| Seed | Dice, all images | Dice, tumor images | Tumors with Dice 0 (of 398) | False tumors (of 150) |
+|---|---|---|---|---|
+| 42 | 0.848 | 0.795 | 16 | 2 |
+| **43** | **0.853** | **0.800** | 9 | 1 |
+| 44 | 0.850 | 0.799 | 11 | 2 |
+
+The mean over all images is 0.850, with a spread of 0.003. We use seed 43.
+
+**Problems:** glioma is much weaker (Dice 0.66) than pituitary (0.82) and meningioma (0.92). Gliomas stand
+out about a third as much from the tissue around them as meningiomas do, which is a likely reason. The first
+attempt was stopped and lost 45 minutes, so training now saves after every epoch.
+
 ## Phase 6: Grad-CAM (25 Dec 2026)
 
 **Built:** `models/gradcam/gradcam.py`, written by hand, with tests.
