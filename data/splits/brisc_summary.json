@@ -1,0 +1,32 @@
+{
+  "seed": 42,
+  "same_image_threshold": 0.98,
+  "same_patient_threshold": 0.95,
+  "counts": {
+    "train": {
+      "total": 3283,
+      "glioma": 827,
+      "meningioma": 854,
+      "notumor": 900,
+      "pituitary": 702
+    },
+    "val": {
+      "total": 548,
+      "glioma": 138,
+      "meningioma": 142,
+      "notumor": 150,
+      "pituitary": 118
+    },
+    "test": {
+      "total": 1000,
+      "glioma": 254,
+      "meningioma": 306,
+      "notumor": 140,
+      "pituitary": 300
+    }
+  },
+  "removed": {
+    "removed: similar to test": 1165,
+    "removed: label conflict": 4
+  }
+}
