@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from backend.database import Login, Role, Status, User, get_database, now
+from backend.database import IncomingScan, Login, Role, Status, User, get_database, now
 from backend.services.passwords import fingerprint
 
 COOKIE = "neuroscandx_login"
@@ -31,6 +31,13 @@ def get_analyst(user: CurrentUser) -> User:
     return user
 
 
+def get_record_keeper(user: CurrentUser) -> User:
+    get_analyst(user)
+    if user.role == Role.STUDENT:
+        raise HTTPException(403, "Student accounts can't open or save patient records.")
+    return user
+
+
 def get_admin(user: CurrentUser) -> User:
     if user.role != Role.ADMIN or user.status != Status.APPROVED:
         raise HTTPException(403, "Only admins can do this.")
@@ -46,3 +53,12 @@ def get_clinic_manager(user: CurrentUser) -> User:
 Analyst = Annotated[User, Depends(get_analyst)]
 Admin = Annotated[User, Depends(get_admin)]
 ClinicManager = Annotated[User, Depends(get_clinic_manager)]
+RecordKeeper = Annotated[User, Depends(get_record_keeper)]
+
+
+def find_incoming(database: Session, user: User, scan_id: int) -> IncomingScan:
+    """The same answer for another clinic's scan as for a missing one."""
+    scan = database.get(IncomingScan, scan_id)
+    if scan is None or user.clinic_id is None or scan.clinic_id != user.clinic_id:
+        raise HTTPException(404, "This scan is no longer in the inbox.")
+    return scan

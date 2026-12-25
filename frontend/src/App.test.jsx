@@ -376,6 +376,43 @@ test("a picture has no details, so the form opens on request and explains refusa
   expect(await screen.findByRole("alert")).toHaveTextContent(/already saved/);
 });
 
+test("opens a scan that an MRI machine sent and saves it out of the inbox", async () => {
+  const incoming = {
+    id: 5,
+    machine_name: "Scanner 1",
+    received_at: "2026-12-25T08:00:00Z",
+    patient_number: "MRN-1",
+    patient_name: "Mina Sample",
+    body_part: "Brain",
+    scan_date: "2026-12-25",
+    slices: 20,
+    analyzed: 18,
+    tumor_slices: 3,
+    label: "glioma",
+    confidence: 0.93,
+    problem: "",
+  };
+  const knee = { ...incoming, id: 6, patient_name: "Ravi", body_part: "Knee", label: null, problem: "Only brains." };
+  const { user, calls } = await openApp(
+    { ...READER, clinic: CLINIC },
+    {
+      "GET /incoming": () => reply([incoming, knee]),
+      "GET /incoming/5/file": () => new Response("DICM"),
+      "POST /predict": () => reply({ ...TUMOR, details: DETAILS }),
+      "POST /patients/reports": () => reply({ report_id: 9, patient_id: 12, earlier: [] }, 201),
+    },
+  );
+  expect(await screen.findByText(/20 slices received, 18 analyzed, tumor predicted on 3/)).toBeInTheDocument();
+  expect(screen.getByText("Not analyzed. Only brains.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open Ravi" })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Open Mina Sample" }));
+  expect(await screen.findByRole("heading", { name: "From Scanner 1" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save report" }));
+  expect(await screen.findByText("Report 9 is saved")).toBeInTheDocument();
+  expect(calls("POST /patients/reports")[0][1].body.get("incoming_id")).toBe("5");
+});
+
 test("students see no patient records", async () => {
   const student = { ...STUDENT, status: "approved", can_analyze: true };
   const { user } = await openApp(
@@ -443,10 +480,16 @@ test("history shows the log and turns its pages", async () => {
 
 test("a clinic manager sees the code, the staff and the clinic log", async () => {
   const manager = { ...READER, name: "Meera", manages_clinic: true, clinic: CLINIC };
-  await openApp(
+  let machines = [];
+  const { user } = await openApp(
     manager,
     {
       "GET /clinic": () => reply({ clinic: CLINIC, join_code: "K7QM4TXR", members: [manager, STUDENT] }),
+      "GET /clinic/machines": () => reply({ port: 11112, machines }),
+      "POST /clinic/machines": () => {
+        machines = [{ id: 1, name: "Scanner 1", receiver_name: "NSDX_K7QM4TXR", last_contact: null }];
+        return reply(machines[0], 201);
+      },
       "GET /clinic/log": () => reply({ lines: [], total: 0 }),
     },
     "clinic",
@@ -455,6 +498,10 @@ test("a clinic manager sees the code, the staff and the clinic log", async () =>
   const staff = within(screen.getByRole("table", { name: "Staff" }));
   expect(staff.getByText("Radiologist, manager")).toBeInTheDocument();
   expect(staff.getByText("Waiting")).toBeInTheDocument();
+  await user.type(await screen.findByLabelText("Machine name"), "Scanner 1");
+  await user.click(screen.getByRole("button", { name: "Add machine" }));
+  expect(await screen.findByText("NSDX_K7QM4TXR")).toBeInTheDocument();
+  expect(screen.getByText(/port 11112/)).toBeInTheDocument();
 });
 
 test("an admin approves a person and a clinic", async () => {

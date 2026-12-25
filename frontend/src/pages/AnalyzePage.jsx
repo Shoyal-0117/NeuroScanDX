@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getReport } from "../api/client.js";
 import DownloadButton from "../components/DownloadButton.jsx";
+import Inbox, { describeSlices } from "../components/Inbox.jsx";
 import PatientForm from "../components/PatientForm.jsx";
 import Problem from "../components/Problem.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
@@ -11,7 +12,7 @@ import ScanViewer from "../components/ScanViewer.jsx";
 const SLOW_AFTER_MS = 8000;
 
 /** The reading desk: scans of this visit, the viewer, and the result. State is in useScans. */
-export default function AnalyzePage({ canSave, ...state }) {
+export default function AnalyzePage({ canSave, hasInbox, ...state }) {
   const { scans, selected, fileProblem, add, analyze, select, markSaved } = state;
   const layout = scans.length
     ? "lg:grid-cols-[104px_minmax(0,1fr)_384px]"
@@ -50,6 +51,7 @@ export default function AnalyzePage({ canSave, ...state }) {
       >
         <Problem>{fileProblem}</Problem>
         {selected ? <Details key={selected.id} scan={selected} onRetry={analyze} /> : <Intro />}
+        {!selected && hasInbox && <Inbox onOpen={add} />}
         {selected?.status === "done" && canSave && (
           <Save key={`save ${selected.id}`} scan={selected} onSaved={markSaved} />
         )}
@@ -95,6 +97,7 @@ function Save({ scan, onSaved }) {
   return (
     <PatientForm
       file={scan.file}
+      incomingId={scan.incoming?.id}
       details={details}
       onSaved={(saved) => onSaved(scan.id, saved)}
     />
@@ -102,7 +105,22 @@ function Save({ scan, onSaved }) {
 }
 
 function Details({ scan, onRetry }) {
-  if (scan.status === "done") return <ResultPanel result={scan.result} />;
+  if (scan.status === "done") {
+    return (
+      <>
+        <ResultPanel result={scan.result} />
+        {scan.incoming && (
+          <section>
+            <h2>From {scan.incoming.machine_name}</h2>
+            <p className="mt-1.5 text-soft">
+              {describeSlices(scan.incoming)}. You see the slice with the surest tumor, or without a
+              tumor the one that shows the most brain. Look at the other slices too.
+            </p>
+          </section>
+        )}
+      </>
+    );
+  }
   if (scan.status === "working") return <Working />;
   return (
     <>

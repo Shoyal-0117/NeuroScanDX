@@ -53,6 +53,10 @@ Approved later the same day:
 | Store the finished PDF, not the scan file (technical choice by Claude) | An old report always opens exactly as it was |
 | The clinic's patient number identifies a patient (technical choice by Claude) | Two people can share a name |
 | Students cannot open patient records (technical choice by Claude) | They do not treat patients |
+| MRI machines send scans straight to the app | Asked for by Shoyal, on its own branch `feature/mri-pipeline` |
+| pynetdicom as the receiver (technical choice by Claude) | It speaks the same DICOM network language as real machines and hospital archives |
+| Machine scans wait in an inbox until a person saves them (technical choice by Claude) | A model's answer must not enter a patient's record unchecked, and the report has to name the doctor |
+| Keep one slice per scan (technical choice by Claude) | Less patient data stored. The report says how many slices were analyzed |
 | fpdf2 for the PDF summary (technical choice by Claude) | Small, and needs no browser or system program |
 
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review

@@ -17,6 +17,7 @@ from pydicom.uid import (
 
 from backend.services.preprocessing import InvalidImageError
 from backend.services.uploads import read_upload
+from scripts.make_sample_dicom import make_dicom as make_sample
 
 
 def make_pixels() -> np.ndarray:
@@ -119,6 +120,16 @@ def test_inverted_and_windowed_scans():
     # A window of 0 to 900 makes everything from 900 up white.
     windowed = read_upload(make_dicom(WindowCenter="450", WindowWidth="900")).grey
     assert windowed[40, 70] >= 254 and windowed[0, 0] <= 1
+    several = read_upload(make_dicom(WindowCenter=["450", "9"], WindowWidth=["900", "9"])).grey
+    assert np.array_equal(several, windowed)
+
+
+def test_a_picture_survives_the_way_through_dicom():
+    """The model must see the same values, whichever format the scan arrives in."""
+    picture = (make_pixels() // 10).astype(np.uint8)
+    buffer = io.BytesIO()
+    make_sample(picture, "1", "Asha Sample").save_as(buffer, enforce_file_format=True)
+    assert np.array_equal(read_upload(buffer.getvalue()).grey, picture)
 
 
 @pytest.mark.parametrize(

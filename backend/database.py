@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from fastapi import Request
-from sqlalchemy import ForeignKey, LargeBinary, String, UniqueConstraint, create_engine
+from sqlalchemy import JSON, ForeignKey, LargeBinary, String, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 
@@ -40,6 +40,11 @@ class Action(StrEnum):
     REPORT_OPENED = "opened a patient report"
     PATIENT_OPENED = "opened a patient record"
     PATIENT_DELETED = "deleted a patient record"
+    MACHINE_ADDED = "connected an MRI machine"
+    MACHINE_REMOVED = "removed an MRI machine"
+    SCAN_RECEIVED = "sent a scan"
+    SCAN_OPENED = "opened a machine scan"
+    SCAN_REMOVED = "removed a machine scan"
 
 
 def now() -> datetime:
@@ -134,6 +139,50 @@ class PatientReport(Base):
     fingerprint: Mapped[str] = mapped_column(String(64))  # finds the same file saved twice
     pdf: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)  # read only when opened
     patient: Mapped[Patient] = relationship(back_populates="reports")
+
+
+class Machine(Base):
+    """An MRI machine of a clinic. Its receiver name works like a password for sending scans."""
+
+    __tablename__ = "machines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    clinic_id: Mapped[int] = mapped_column(ForeignKey("clinics.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    receiver_name: Mapped[str] = mapped_column(String(16), unique=True)
+    last_contact: Mapped[datetime | None]
+    clinic: Mapped[Clinic] = relationship()
+
+
+class IncomingScan(Base):
+    """A scan from a machine that nobody has checked yet. Deleted once it is saved or removed."""
+
+    __tablename__ = "incoming_scans"
+    __table_args__ = (UniqueConstraint("machine_id", "study_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    clinic_id: Mapped[int] = mapped_column(ForeignKey("clinics.id"), index=True)
+    machine_id: Mapped[int | None] = mapped_column(ForeignKey("machines.id"))
+    machine_name: Mapped[str] = mapped_column(String(80))
+    study_id: Mapped[str] = mapped_column(String(64))  # the same for all slices of one scan
+    slice_ids: Mapped[list[str]] = mapped_column(JSON)
+    received_at: Mapped[datetime] = mapped_column(default=now)  # of the newest slice
+    patient_number: Mapped[str] = mapped_column(String(60))
+    patient_name: Mapped[str] = mapped_column(String(80))
+    body_part: Mapped[str] = mapped_column(String(40))
+    scan_date: Mapped[date | None]
+    analyzed: Mapped[int]  # slices that the model could use
+    tumor_slices: Mapped[int]  # of those, how many were called a tumor
+    problem: Mapped[str] = mapped_column(String(200))
+    # The one slice that is kept, and its result.
+    rank: Mapped[float]
+    label: Mapped[str | None] = mapped_column(String(12))
+    confidence: Mapped[float | None]
+    file: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+
+    @property
+    def slices(self) -> int:
+        return len(self.slice_ids)
 
 
 class Login(Base):

@@ -50,6 +50,18 @@ Each part has one job and a fixed input and output, so one part can change witho
 - Training and the API share one preprocessing module. If they differed, the model would see different
   images in the demo than in training.
 
+**Scans from an MRI machine** (off unless `DICOM_PORT` is set):
+
+```mermaid
+flowchart LR
+    M[MRI machine] -->|slices over DICOM| R[Receiver]
+    R -->|receiver name| C[Which clinic?]
+    C --> P[Same models as above]
+    P --> I[Clinic inbox, best slice only]
+    I --> D[Doctor checks and saves]
+    D --> H[Patient record and PDF]
+```
+
 ## 4. Main choices and what they cost
 
 | Choice | Why | Cost |
@@ -77,6 +89,8 @@ Each part has one job and a fixed input and output, so one part can change witho
 | Patient records leak | Every query is limited to the reader's own clinic, students are refused, and tests check both. The database file is **not encrypted**, so only invented patients may be used |
 | Two patients end up in one record | The clinic's patient number decides, and a different name for the same number is refused |
 | A prepared DICOM file fills the memory | Image size and zipped files are checked before unpacking |
+| A stranger sends scans to the receiver | It is off by default. Each machine has a secret receiver name. DICOM has no encryption, so it belongs only inside a hospital network |
+| Many slices raise the chance of a false alarm | The inbox and the report say how many slices were called a tumor, and a doctor decides |
 | A log line reveals a patient | Scans and file names are never written to the log |
 | Model file missing | API refuses to start with a clear message |
 

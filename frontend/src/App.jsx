@@ -89,7 +89,11 @@ export default function App() {
     signup: () => <SignupPage onDone={handleLogIn} />,
     login: () => <LoginPage onDone={handleLogIn} />,
     waiting: () => <WaitingPage account={account} onRefresh={refreshAccount} />,
-    analyze: () => <AnalyzePage {...scans} canSave={account.role !== "student"} />,
+    analyze: () => {
+      const canSave = account.role !== "student";
+      const hasInbox = canSave && Boolean(account.clinic);
+      return <AnalyzePage {...scans} canSave={canSave} hasInbox={hasInbox} />;
+    },
     patients: () =>
       id ? <PatientPage key={id} id={id} /> : <PatientsPage clinic={account.clinic} />,
     history: () => <HistoryPage />,

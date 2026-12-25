@@ -18,3 +18,6 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
     requests_per_minute: int = 20
     analyses_at_once: int = 2
+    # Receiving scans from MRI machines. 0 keeps it off. 11112 is the usual port.
+    dicom_port: int = 0
+    dicom_host: str = "127.0.0.1"  # this computer only

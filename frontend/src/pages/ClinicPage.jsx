@@ -1,5 +1,6 @@
 import { getClinic } from "../api/client.js";
 import LogTable from "../components/LogTable.jsx";
+import Machines from "../components/Machines.jsx";
 import Page from "../components/Page.jsx";
 import Problem from "../components/Problem.jsx";
 import Status from "../components/Status.jsx";
@@ -43,6 +44,8 @@ export default function ClinicPage() {
       </div>
       <h2 className="mt-10 mb-3">Staff</h2>
       <Table label="Staff" columns={["Name", "Role", "Registration", "Status"]} rows={staff} />
+      <h2 className="mt-10 mb-3">MRI machines</h2>
+      <Machines />
       <h2 className="mt-10 mb-3">Clinic log</h2>
       <LogTable path="/clinic/log" show={["Who"]} />
     </Page>

@@ -4,11 +4,12 @@ import io
 import re
 import warnings
 from datetime import date, datetime
+from typing import NamedTuple
 
 import numpy as np
 import pydicom
 from pydicom.dataset import Dataset
-from pydicom.pixels import apply_modality_lut, apply_voi_lut
+from pydicom.pixels import apply_modality_lut
 from pydicom.uid import DeflatedExplicitVRLittleEndian
 
 from backend.schemas.patients import ScanDetails
@@ -18,6 +19,7 @@ HEAD_WORDS = ("HEAD", "BRAIN", "SKULL", "NEURO", "PITUITARY")
 COMPRESSED = (
     "This DICOM file is compressed in a way that the app can't read. Export it without compression."
 )
+DAMAGED = "The DICOM file is damaged or incomplete."
 SEXES = {"F": "female", "M": "male", "O": "other"}
 
 
@@ -25,23 +27,47 @@ def is_dicom(data: bytes) -> bool:
     return data[128:132] == b"DICM"
 
 
-def read_dicom(data: bytes) -> tuple[np.ndarray, ScanDetails]:
-    """Return the slice as greyscale 0 to 255, and the details that the file carries."""
+class Header(NamedTuple):
+    """What is known about a file without looking at its image."""
+
+    study_id: str
+    slice_id: str
+    details: ScanDetails
+
+
+def read_header(data: bytes) -> Header:
+    try:
+        dataset = _open(data, stop_before_pixels=True)
+        return Header(
+            str(dataset.StudyInstanceUID), str(dataset.SOPInstanceUID), read_details(dataset)
+        )
+    except InvalidImageError:
+        raise
+    except Exception as error:
+        raise InvalidImageError(DAMAGED) from error
+
+
+def _open(data: bytes, **options) -> Dataset:
     # A zipped file is unpacked while it is opened, before any size check. A tiny upload could
     # unpack to gigabytes and fill the memory, so this rare kind is refused first.
     if DeflatedExplicitVRLittleEndian.encode() in data:
         raise InvalidImageError(COMPRESSED)
+    return pydicom.dcmread(io.BytesIO(data), **options)
+
+
+def read_dicom(data: bytes) -> tuple[np.ndarray, ScanDetails]:
+    """Return the slice as greyscale 0 to 255, and the details that the file carries."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # many machines write slightly irregular values
-            dataset = pydicom.dcmread(io.BytesIO(data))
+            dataset = _open(data)
             _check(dataset)
             return _to_grey(dataset), read_details(dataset)
     except InvalidImageError:
         raise
     except Exception as error:
         # pydicom raises many kinds of errors for damaged files.
-        raise InvalidImageError("The DICOM file is damaged or incomplete.") from error
+        raise InvalidImageError(DAMAGED) from error
 
 
 def _check(dataset: Dataset) -> None:
@@ -70,20 +96,32 @@ def _to_grey(dataset: Dataset) -> np.ndarray:
         raw = dataset.pixel_array
     except (RuntimeError, NotImplementedError) as error:
         raise InvalidImageError(COMPRESSED) from error
-    values = apply_modality_lut(raw, dataset)
-    if "WindowWidth" in dataset or "VOILUTSequence" in dataset:
-        # The brightness range that the machine suggests for viewing.
-        values = apply_voi_lut(values, dataset, index=0).astype(np.float32)
-        low, high = values.min(), values.max()
-    else:
-        values = values.astype(np.float32)
-        low, high = np.percentile(values, (0.5, 99.5))
+    values = apply_modality_lut(raw, dataset).astype(np.float32)
+    low, high = _brightness_range(dataset, values)
     if high <= low:
         return np.zeros(values.shape, dtype=np.uint8)
     grey = ((values - low) / (high - low)).clip(0, 1)
     if dataset.PhotometricInterpretation == "MONOCHROME1":  # stored with white as zero
         grey = 1 - grey
     return (grey * 255).round().astype(np.uint8)
+
+
+def _brightness_range(dataset: Dataset, values: np.ndarray) -> tuple[float, float]:
+    """The values to show as black and as white. Machines usually suggest them as a "window"."""
+    center, width = _first(dataset, "WindowCenter"), _first(dataset, "WindowWidth")
+    if center is not None and width is not None and width > 1:
+        middle, half = center - 0.5, (width - 1) / 2  # the formula of the DICOM standard
+        return middle - half, middle + half
+    low, high = np.percentile(values, (0.5, 99.5))
+    return float(low), float(high)
+
+
+def _first(dataset: Dataset, field: str) -> float | None:
+    """A machine can suggest several windows. The first is its main one."""
+    value = dataset.get(field)
+    if isinstance(value, pydicom.multival.MultiValue):
+        value = value[0] if value else None
+    return None if value is None else float(value)
 
 
 def read_details(dataset: Dataset) -> ScanDetails:

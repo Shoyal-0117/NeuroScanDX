@@ -7,13 +7,13 @@ import hashlib
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Request, Response, UploadFile
 from pydantic import Json
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.database import Action, Patient, PatientReport, Role, User, write_log
+from backend.database import Action, IncomingScan, Patient, PatientReport, User, write_log
 from backend.routes.log import PageNumber
 from backend.routes.predict import analyze, get_warnings
 from backend.schemas.patients import (
@@ -25,20 +25,11 @@ from backend.schemas.patients import (
     ReportInfo,
     SavedReport,
 )
-from backend.services.access import Analyst, Database
+from backend.services.access import Database, RecordKeeper, find_incoming
 from backend.services.report import build_report
 
 router = APIRouter()
 PAGE_SIZE = 50
-
-
-def get_record_keeper(user: Analyst) -> User:
-    if user.role == Role.STUDENT:
-        raise HTTPException(403, "Student accounts can't open or save patient records.")
-    return user
-
-
-RecordKeeper = Annotated[User, Depends(get_record_keeper)]
 
 
 def own_patients(user: User) -> ColumnElement[bool]:
@@ -112,17 +103,22 @@ def save_report(
     details: Annotated[Json[PatientForm], Form()],
     user: RecordKeeper,
     database: Database,
+    incoming_id: Annotated[int | None, Form()] = None,
 ) -> SavedReport:
     """Analyse the scan again, build the report, and save it in the patient's record.
 
     The report is stored as the finished PDF, so it can never change later. The scan is only kept
-    as the pictures inside that PDF.
+    as the pictures inside that PDF. With `incoming_id`, the scan came from an MRI machine, and it
+    leaves the inbox.
     """
     patient = get_or_add_patient(database, user, details)
     data, upload, result = analyze(request, file, user, database, Action.ANALYZED)
     fingerprint = hashlib.sha256(data).hexdigest()
     if any(report.fingerprint == fingerprint for report in patient.reports):
         raise HTTPException(409, "This scan is already saved in this patient's record.")
+    incoming = find_incoming(database, user, incoming_id) if incoming_id else None
+    if incoming and incoming.file != data:
+        raise HTTPException(409, "More slices have arrived. Open the scan again from the inbox.")
 
     now = datetime.now().astimezone()
     exam_date = details.scan_date or now.date()
@@ -156,7 +152,10 @@ def save_report(
         model_version=request.app.state.pipeline.version,
         report=report,
         earlier=earlier,
+        source=describe_source(incoming) if incoming else "",
     )
+    if incoming:
+        database.delete(incoming)
     write_log(database, Action.REPORT_SAVED, user, f"Report {report.id}")
     saved = SavedReport(
         report_id=report.id,
@@ -165,6 +164,13 @@ def save_report(
     )
     database.commit()
     return saved
+
+
+def describe_source(scan: IncomingScan) -> str:
+    return (
+        f"{scan.machine_name}. This is 1 of {scan.slices} slices. The model could use "
+        f"{scan.analyzed}, and called {scan.tumor_slices} of them a tumor."
+    )
 
 
 def get_or_add_patient(database: Session, user: User, details: PatientForm) -> Patient:

@@ -12,11 +12,12 @@ from fastapi.responses import JSONResponse
 
 from backend.config import Settings
 from backend.database import open_database
-from backend.routes import accounts, admin, health, log, patients, predict
+from backend.routes import accounts, admin, health, log, machines, patients, predict
 from backend.schemas.prediction import DISCLAIMER
 from backend.services.inference import Pipeline
 from backend.services.preprocessing import InvalidImageError
 from backend.services.rate_limit import RateLimiter
+from backend.services.receiver import Receiver
 from backend.services.validation import MAX_BYTES
 
 logger = logging.getLogger("uvicorn.error")
@@ -36,7 +37,13 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             settings.classifier_path, settings.segmenter_path, settings.device
         )
         app.state.engine = open_database(settings.database_url)
+        listener = None
+        if settings.dicom_port:
+            receiver = Receiver(app.state.engine, app.state.pipeline, app.state.analysis_slots)
+            listener = receiver.start(settings.dicom_host, settings.dicom_port)
         yield
+        if listener:
+            listener.shutdown()
         app.state.engine.dispose()
 
     app = FastAPI(title="NeuroScanDX", description=DISCLAIMER, lifespan=lifespan)
@@ -92,6 +99,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     app.include_router(accounts.router)
     app.include_router(predict.router)
     app.include_router(patients.router)
+    app.include_router(machines.router)
     app.include_router(log.router)
     app.include_router(admin.router)
     return app

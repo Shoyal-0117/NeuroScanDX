@@ -630,3 +630,32 @@ Pillow problem, in a part that the app does not use.
 **Limits:** one slice per file. Some compressed DICOM files are refused with an explanation. No file from a real
 machine was tested, only files that we made. The database is not encrypted and there is no consent form, so
 use invented patients only.
+
+## 25 Dec 2026: scans straight from an MRI machine
+
+**Branch:** `feature/mri-pipeline`. Shoyal asked for it as a separate branch.
+
+**What:** an MRI machine sends a whole scan to the app. The app analyzes every slice and puts one line in the
+clinic's inbox: patient, body area, result, and on how many slices a tumor was predicted. A doctor or
+radiologist opens it, checks the filled-in details and saves the report to the patient.
+
+**How to try it with a simulated machine:**
+1. Set `DICOM_PORT=11112` in `.env` and restart the API.
+2. As the clinic's manager, open "My clinic", add a machine and copy its receiver name.
+3. `python -m scripts.simulate_mri scan1.jpg scan2.jpg --to NSDX_XXXXXXXX --name "Asha Sample"`
+4. Open "Analyze". The scan is in the list on the right.
+
+**How it works:** `backend/services/receiver.py` answers the DICOM messages C-ECHO (connection test) and C-STORE
+(here is an image). The receiver name tells it which clinic the machine belongs to. Only the slice with the
+surest tumor is kept, or without a tumor the one that shows the most brain.
+
+**Results:** 199 Python and 38 page tests pass. In a browser, a simulated scan of 4 slices went from the machine
+to the inbox and into the PDF. The blank slice was skipped, and an unknown receiver name was refused.
+
+**Problem found on the way:** a picture turned into DICOM gave the model slightly different brightness values.
+The reader now uses the exact brightness range that the file names, so both give the same result.
+
+**Limits:** tested only with a simulated machine. The model learned from single T1 slices with a contrast agent.
+Real scans also hold other kinds of slices, where it is untested, and its false alarm rate per whole scan is
+unknown. DICOM has no encryption, so the receiver must stay inside a hospital's own network. It cannot run on
+free web hosts that only allow web traffic.

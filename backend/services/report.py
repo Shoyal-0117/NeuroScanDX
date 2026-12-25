@@ -89,6 +89,7 @@ def build_report(
     model_version: str,
     report: PatientReport | None = None,
     earlier: list[PatientReport] | None = None,
+    source: str = "",
 ) -> bytes:
     """With `report`, the PDF also names the patient and lists the earlier results."""
     pdf = Document()
@@ -167,6 +168,11 @@ def build_report(
             ("Model version", model_version),
         ]
     )
+    if source:
+        pdf.write_in(9.5, GREY)
+        pdf.cell(33, 5.4, "MRI machine")
+        pdf.write_in(9.5, INK)
+        pdf.line_of(source, 5.4)
     pdf.ln(2.5)
     pdf.write_in(8.5, GREY)
     pdf.line_of(LIMITS, 4.6)

@@ -10,7 +10,8 @@ const forget = ({ url }) => url && URL.revokeObjectURL(url);
  * Kept above the pages, so a visit to History does not lose them.
  */
 export function useScans(onLoggedOut) {
-  const [scans, setScans] = useState([]); // newest first: { id, file, url, status, result, problem, saved }
+  // Newest first: { id, file, incoming, url, status, result, problem, saved }
+  const [scans, setScans] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [fileProblem, setFileProblem] = useState(null);
   const nextId = useRef(1);
@@ -28,12 +29,13 @@ export function useScans(onLoggedOut) {
     }
   }
 
-  function add(file) {
+  /** `incoming` is the inbox entry, if an MRI machine sent this scan. */
+  function add(file, incoming = null) {
     const problem = findFileProblem(file);
     setFileProblem(problem);
     if (problem) return;
     const url = isPicture(file) ? URL.createObjectURL(file) : null;
-    const scan = { id: nextId.current++, file, url, status: "working" };
+    const scan = { id: nextId.current++, file, incoming, url, status: "working" };
     scans.slice(MAX_SCANS - 1).forEach(forget);
     setScans((old) => [scan, ...old].slice(0, MAX_SCANS));
     setSelectedId(scan.id);

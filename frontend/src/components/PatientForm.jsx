@@ -34,11 +34,11 @@ const toServer = (form) => ({
   scan_date: form.scan_date || null,
 });
 
-export default function PatientForm({ file, details, onSaved }) {
+export default function PatientForm({ file, details, incomingId, onSaved }) {
   const [form, setForm] = useState(() => fillIn(details));
   const [known, setKnown] = useState(null); // a patient who already has this number
   const { submit, isBusy, problem } = useSubmit(async () =>
-    onSaved(await saveReport(file, toServer(form))),
+    onSaved(await saveReport(file, toServer(form), incomingId)),
   );
   const box = (key) => ({
     value: form[key],
