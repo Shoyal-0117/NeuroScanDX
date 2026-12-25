@@ -133,21 +133,25 @@ def main() -> None:
         images, masks, table = load_split(split, size=CLASSIFIER_SIZE)
         labels = np.array([CLASS_NAMES.index(name) for name in table["label"]])
         parts.append((images, grow(masks), labels))
-    report = {"brightness_only": brightness_only(*parts)}
-    print(json.dumps(report, indent=2), flush=True)
+    report = {}
 
-    if arguments.classifier.is_file():
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model = load_checkpoint(arguments.classifier, device)[0]
-        tumor = torch.from_numpy(labels != NO_TUMOR)
-        report["hidden_tumor"] = hidden_tumor_test(model, images[tumor], masks[tumor], device)
-        report["contrast"] = contrast_test(model, RAW_DIR / "lgg" / "kaggle_3m", device)
-        print(json.dumps(report, indent=2))
-    else:
+    def add(name: str, result: dict) -> None:
+        """Print and save after each test, so a later error cannot lose earlier results."""
+        report[name] = result
+        print(json.dumps({name: result}, indent=2), flush=True)
+        arguments.report.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(report, indent=2) + "\n"
+        arguments.report.write_text(text, encoding="utf-8", newline="\n")
+
+    add("brightness_only", brightness_only(*parts))
+    if not arguments.classifier.is_file():
         print(f"No classifier at {arguments.classifier}, so only the first test ran.")
-
-    arguments.report.parent.mkdir(parents=True, exist_ok=True)
-    arguments.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+        return
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = load_checkpoint(arguments.classifier, device)[0]
+    tumor = torch.from_numpy(labels != NO_TUMOR)
+    add("hidden_tumor", hidden_tumor_test(model, images[tumor], masks[tumor], device))
+    add("contrast", contrast_test(model, RAW_DIR / "lgg", device))
 
 
 if __name__ == "__main__":

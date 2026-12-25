@@ -21,6 +21,7 @@ from models.evaluation.measures import (
     fit_temperature,
     heatmap_on_tumor,
 )
+from models.evaluation.shortcuts import load_lgg_pairs
 
 
 def test_calibration_error_is_the_gap_between_confidence_and_accuracy():
@@ -192,3 +193,30 @@ def test_test_split_is_locked(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit):
         evaluation.main()
     assert "already run" in capsys.readouterr().err
+
+
+def test_lgg_pairs_use_the_folders_made_by_the_download_script(tmp_path):
+    patient = tmp_path / "TCGA_XX_0001_20000101"
+    patient.mkdir()
+    (tmp_path / "data.csv").write_text("not a patient")
+    for number in range(1, 9):
+        scan = np.zeros((64, 64, 3), np.uint8)
+        scan[8:56, 8:56] = (40, 80, 160)  # before contrast, FLAIR, after contrast
+        if number == 4:
+            scan[..., 2] = scan[..., 1]  # no scan after contrast
+        mask = np.zeros((64, 64), np.uint8)
+        if number >= 5:
+            mask[20:30, 20:30] = 255
+        name = f"{patient.name}_{number}"
+        Image.fromarray(scan).save(patient / f"{name}.tif")
+        Image.fromarray(mask).save(patient / f"{name}_mask.tif")
+
+    pairs = load_lgg_pairs(tmp_path)
+
+    # Slices 3 to 6 are the middle half. Slice 4 has no scan after contrast.
+    assert {has_tumor: len(before) for has_tumor, (before, _) in pairs.items()} == {
+        False: 1,
+        True: 2,
+    }
+    before, after = pairs[True]
+    assert before.max() == 40 and after.max() == 160
