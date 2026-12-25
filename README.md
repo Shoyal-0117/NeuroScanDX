@@ -69,7 +69,7 @@ terminals:
 
 ```bash
 uvicorn backend.main:app                # terminal 1, with .venv active
-cd frontend && npm ci && npm run dev    # terminal 2, needs Node.js 22
+cd frontend && npm ci && npm run dev    # terminal 2, needs Node.js 24
 ```
 
 To change a setting, copy `.env.example` to `.env`. Run the tests with `pytest`, and with `npm test`

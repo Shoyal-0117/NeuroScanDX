@@ -27,6 +27,13 @@ Tech stack additions, approved the same day:
 | Write U-Net and Grad-CAM by hand | Easier to explain in the viva than a library call |
 | Use Pillow and NumPy instead of OpenCV | They cover our resizing and overlays with one less dependency |
 
+Approved later the same day:
+
+- **One final test at the very end**, for the whole system. It replaces the separate classifier test in
+  phase 4, because every choice must be final before the test images are seen.
+- **Node.js 24** instead of "Node 20 or newer". Node 20 support has ended.
+- **The web page will be redesigned later**, after the models and backend run.
+
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review
 
 Shoyal allowed the build to continue overnight. These choices are easy to change.
@@ -44,7 +51,6 @@ Shoyal allowed the build to continue overnight. These choices are easy to change
 
 | Proposal | Reason |
 |---|---|
-| One final test for the whole system, not one after phase 3 and another after phase 5 | Every choice must be final before the test images are seen |
 | Use the second classifier if it proves less dependent on shortcuts | A slightly lower score that comes from the tumor is worth more |
 | Backend host with at least 1 GB of memory | 512 MB was not enough in our test |
 

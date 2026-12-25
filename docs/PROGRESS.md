@@ -116,7 +116,7 @@ score does not prove that the model looks at tumors.
 ## Phase 4: final test (not run)
 
 The 1,000 test images are still untouched. The test runs once, after every model and setting is final,
-and only after Shoyal approves it. The code is ready and locked behind a flag:
+as Shoyal approved on 25 Dec. The code is ready and locked behind a flag:
 `python -m models.evaluation.evaluate --split test --final-test`.
 
 ## Phase 6: Grad-CAM (25 Dec 2026)
@@ -277,7 +277,7 @@ python -m models.classifier.robust
 python -m models.evaluation.shortcuts --classifier models/classifier/weights/best_model_robust.pt --report docs/results/shortcuts_robust.json
 ```
 
-The final test still needs Shoyal's approval.
+The final test comes last, after every choice is final.
 
 ## Resumed: checkpoints after every epoch (25 Dec 2026)
 
