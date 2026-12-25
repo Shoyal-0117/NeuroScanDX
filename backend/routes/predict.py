@@ -4,8 +4,15 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 
 from backend.database import Action, User, write_log
-from backend.schemas.prediction import CLASS_TITLES, ErrorMessage, Prediction, format_probability
+from backend.schemas.prediction import (
+    CLASS_TITLES,
+    ErrorMessage,
+    Prediction,
+    TumorBox,
+    format_probability,
+)
 from backend.services.access import Analyst, Database
+from backend.services.boxes import find_boxes
 from backend.services.inference import PipelineResult
 from backend.services.rendering import render_heatmap, render_mask, render_scan
 from backend.services.report import build_report
@@ -67,6 +74,9 @@ def predict(request: Request, file: UploadFile, user: Analyst, database: Databas
         confidence=result.confidence,
         probabilities=result.probabilities,
         tumor_share=None if result.mask is None else float(result.mask.mean()),
+        tumor_boxes=[TumorBox.model_validate(box) for box in find_boxes(result.mask)],
+        image_width=grey.shape[1],
+        image_height=grey.shape[0],
         warnings=get_warnings(result),
         image_png=render_scan(grey),
         heatmap_png=render_heatmap(result.heatmap),

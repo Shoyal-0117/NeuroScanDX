@@ -27,7 +27,7 @@ export default function AnalyzePage({ scans, selected, fileProblem, add, analyze
         ))}
       </div>
 
-      <div className="on-black relative overflow-hidden bg-black max-lg:aspect-square lg:min-h-165">
+      <div className="on-black flex flex-col bg-black lg:min-h-165">
         {selected ? <ScanViewer key={selected.id} scan={selected} /> : <ScanPicker onPick={add} />}
       </div>
 
