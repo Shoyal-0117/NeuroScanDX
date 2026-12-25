@@ -37,6 +37,15 @@ Approved later the same day:
 - **Models frozen for the final test:** the improved EfficientNet-B0 (`best_model_robust.pt`, seed 43) and
   the U-Net (`best_unet.pt`, seed 43). They stay the main result, whatever the test shows.
 
+## Added on 25 Dec 2026, asked for by Shoyal
+
+| Choice | Reason |
+|---|---|
+| Accounts for doctors, radiologists and students, approved by an admin | IDs cannot be checked automatically |
+| Clinics register and get a join code | Staff can be linked to the right clinic |
+| Usage log without scans, file names or patient names | Shows who used it without storing medical data |
+| SQLite through SQLAlchemy (technical choice by Claude) | One file, no server, and PostgreSQL stays possible |
+
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review
 
 Shoyal allowed the build to continue overnight. These choices are easy to change.
@@ -46,7 +55,7 @@ Shoyal allowed the build to continue overnight. These choices are easy to change
 | Three seeds per model | One lucky run proves little |
 | U-Net: Dice + cross-entropy loss, Adam 0.001, batch 16, up to 80 epochs | Dice protects small tumors, cross-entropy keeps training stable |
 | Warn below 70% confidence | A round starting value, not tuned |
-| At most 20 requests a minute per address, and 2 analyses at a time | Protects a small server |
+| At most 20 requests a minute per account, and 2 analyses at a time | Protects a small server |
 | Refuse images without a dark background or with colour | Stops obvious non-scans |
 | Test a second classifier, trained on edited images | The shortcut check shows why it may be needed |
 

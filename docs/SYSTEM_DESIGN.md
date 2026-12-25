@@ -19,7 +19,7 @@ to the outline when the classifier is wrong.
 | Speed | About 5 s per image on CPU | Small models, loaded once at startup |
 | Safe input handling | Bad files get a clear error | Check size, type and content before the model |
 | Easy to explain | Every part defensible in a viva | Small modules, simple code |
-| Low cost | One person, free or cheap hosting | One API service, no database at first |
+| Low cost | One person, free or cheap hosting | One API service, database in a single file |
 
 ## 3. Parts and data flow
 
@@ -37,10 +37,14 @@ flowchart LR
     R -->|label, confidence, images| F
 ```
 
+Before an analysis, the API checks the login cookie and that the account is approved. After it, the API adds
+one line to the usage log. Accounts, clinics, logins and the log are in the database. Scans are not.
+
 Each part has one job and a fixed input and output, so one part can change without breaking the rest:
 
 - `run_pipeline(image)` holds the model flow and knows nothing about HTTP.
 - The API only validates, calls the pipeline and formats the reply.
+- Who may do what is decided in one file, `backend/services/access.py`.
 - The frontend only talks to the API.
 - Training and the API share one preprocessing module. If they differed, the model would see different
   images in the demo than in training.
@@ -52,7 +56,9 @@ Each part has one job and a fixed input and output, so one part can change witho
 | Classifier first, then U-Net | Simple, saves work when there is no tumor | A wrong "no tumor" hides the outline, so we measure how often that happens |
 | Two separate models | Train, test and explain each alone | More memory than one shared model |
 | One backend service | Easy to build and deploy alone | Cannot scale each model separately, which a demo does not need |
-| No database | Nothing needs saving yet | Scan history (optional) would need one later |
+| SQLite database | Accounts and the log need saving, and one file needs no server | Not made for many writes at once, then PostgreSQL |
+| An admin approves accounts | No free service can check a medical or college ID | Someone has to do it by hand |
+| Login token in a cookie, checked in the database | Log out works at once, and page scripts cannot steal it | One database lookup per request |
 | Images returned inside JSON | One request gives the full result | Replies are larger |
 
 ## 5. What can go wrong?
@@ -64,6 +70,9 @@ Each part has one job and a fixed input and output, so one part can change witho
 | Model learns the kind of scan, not the tumor | Paint over the tumor and see if the answer changes, train with edited images |
 | User uploads something that is not an MRI | Basic check plus a low-confidence warning. Neither is perfect |
 | Confident wrong answer | Measure calibration and show the demo warning on the page |
+| Someone guesses passwords | Slow hash and at most 10 tries a minute |
+| Another website sends a request in the user's name | The API refuses requests that come from other websites |
+| A log line reveals a patient | Scans and file names are never written to the log |
 | Model file missing | API refuses to start with a clear message |
 
 ## 6. How to think through any new feature

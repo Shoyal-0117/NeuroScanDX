@@ -12,10 +12,12 @@ RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/wh
 
 COPY backend backend
 COPY models models
+COPY scripts/create_admin.py scripts/
 # Stop the build here if the weights are missing, not later on the server.
 RUN test -f models/classifier/weights/best_model_robust.pt && test -f models/segmenter/weights/best_unet.pt
 
-RUN useradd --no-create-home app
+# The database file lives in data/, the only folder the app may write to.
+RUN useradd --no-create-home app && mkdir data && chown app data
 USER app
 
 # Hosts such as Hugging Face and Render set PORT themselves.

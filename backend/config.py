@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     classifier_path: Path = ROOT / "models" / "classifier" / "weights" / "best_model_robust.pt"
     segmenter_path: Path = ROOT / "models" / "segmenter" / "weights" / "best_unet.pt"
+    database_url: str = f"sqlite:///{(ROOT / 'data' / 'neuroscandx.db').as_posix()}"
+    secure_cookies: bool = False
     device: str = "cpu"
     frontend_origin: str = "http://localhost:5173"
     requests_per_minute: int = 20

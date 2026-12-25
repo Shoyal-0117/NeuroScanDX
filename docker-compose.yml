@@ -1,5 +1,6 @@
 # The whole demo on one computer:  docker compose up --build
 # Then open http://localhost:5173
+# Make the first admin:  docker compose exec api python -m scripts.create_admin
 services:
   api:
     build:
@@ -9,6 +10,8 @@ services:
       - "8000:8000"
     environment:
       FRONTEND_ORIGIN: http://localhost:5173
+    volumes:
+      - accounts:/app/data # keeps accounts and the usage log when the container is rebuilt
 
   web:
     build: frontend
@@ -17,3 +20,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+volumes:
+  accounts:

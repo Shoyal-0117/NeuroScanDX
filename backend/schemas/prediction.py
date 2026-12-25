@@ -3,6 +3,12 @@
 from pydantic import BaseModel, Field
 
 DISCLAIMER = "Academic demo, not a diagnostic tool. Do not use it for medical decisions."
+CLASS_TITLES = {
+    "glioma": "Glioma",
+    "meningioma": "Meningioma",
+    "notumor": "No tumor",
+    "pituitary": "Pituitary tumor",
+}
 
 
 class Prediction(BaseModel):

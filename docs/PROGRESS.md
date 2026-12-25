@@ -451,4 +451,37 @@ some come from the same patient. One test image has a doubtful label, as describ
 **Problems:** one test in the code passed or failed by luck, and it stopped the first attempt before any test
 image was used. All tests now use a fixed random seed.
 
-**Next:** choose a backend host, redesign the web page with Shoyal, and prepare the viva.
+**Next:** accounts and a usage log, then the new page design.
+
+## 25 Dec 2026: accounts, clinics, usage log (server part)
+
+**What:** people sign up as doctor, radiologist or student. An admin approves each person and each clinic
+before they can analyze a scan. Approved clinics get a code that their staff use to join. The server logs who
+did what and when. The web pages for this come after the design is
+approved.
+
+**Why:** Shoyal asked for logins, clinic registration, a usage log. The site cannot check a medical
+or college ID by itself, so a person does it.
+
+**How it works:**
+
+- **Database:** SQLite, one file at `data/neuroscandx.db`. It needs no server, and Git ignores it.
+  SQLAlchemy talks to it, so moving to PostgreSQL later means changing one setting.
+- **Passwords:** stored only as salted scrypt hashes, which are slow to guess.
+- **Login:** the browser gets a random token in a cookie that page scripts cannot read. The database keeps
+  only its SHA-256 fingerprint. A login ends after 12 hours or at log out.
+- **Who sees which log lines:** you see your own, a clinic manager the clinic's, an admin all.
+- **Not stored:** scans, file names and patient names. A line holds only the predicted class and confidence.
+
+**Make the first admin:** `python -m scripts.create_admin`. Nobody can sign up as admin on the web page.
+
+**Results:** `pip-audit` reports one
+known problem, CVE-2026-137940 in Pillow 13.0.0, with no fixed version yet. It affects only the ImageMath
+functions on 32-bit images such as TIFF. This app does not use ImageMath and accepts only PNG and JPEG.
+
+**Problem:** the slow password hash made the new tests take 35 seconds. Tests now use a fast setting and take
+5 seconds. The real setting is unchanged.
+
+**Limits:** there is no password reset and no email check yet.
+
+**Next:** Shoyal approves the design, then the new pages are built.

@@ -88,6 +88,9 @@ uvicorn backend.main:app                # terminal 1, with .venv active
 cd frontend && npm ci && npm run dev    # terminal 2, needs Node.js 24
 ```
 
+Only approved accounts can analyze a scan. Make the first admin with `python -m scripts.create_admin`, or in
+Docker with `docker compose exec api python -m scripts.create_admin`.
+
 To change a setting, copy `.env.example` to `.env`. Run the tests with `pytest`, and with `npm test`
 inside `frontend/`.
 
