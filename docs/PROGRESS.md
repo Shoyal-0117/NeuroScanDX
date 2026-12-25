@@ -231,7 +231,7 @@ backend host is not chosen yet.
 
 ## Stopped here (25 Dec 2026, 3:30 AM IST)
 
-Shoyal asked for all work to stop. Nothing is running. Continue only when Shoyal says so.
+Shoyal asked for all work to stop. It continued later the same day, see the next entry.
 
 **Finished:** phases 0 to 3 and 6 to 11, except for the checks that need the trained U-Net. All code and
 docs are on `feature/rebuild-v2`. The web page is online at https://neuroscandx.vercel.app, but it cannot
@@ -268,8 +268,7 @@ source .venv/Scripts/activate
 python -m models.segmenter.train
 ```
 
-Before that, consider saving a checkpoint after every epoch, so that a stop no longer loses a run. After
-training, run these in order:
+After training, run these in order:
 
 ```bash
 python -m models.evaluation.evaluate
@@ -279,3 +278,15 @@ python -m models.evaluation.shortcuts --classifier models/classifier/weights/bes
 ```
 
 The final test still needs Shoyal's approval.
+
+## Resumed: checkpoints after every epoch (25 Dec 2026)
+
+**Built:** both training scripts now save their full state after each epoch (`progress.pt` in the run's
+folder, not on GitHub). Running the same command again continues after the last finished epoch.
+
+**Why:** the stop above lost about 45 minutes of training.
+
+**Results:** tests stop a run halfway and continue it. Scores and history are identical to a run that was
+never stopped. All 120 Python tests pass.
+
+**Next:** train the U-Net, then the steps listed above.

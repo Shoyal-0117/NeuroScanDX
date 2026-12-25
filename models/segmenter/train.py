@@ -4,7 +4,8 @@ Run from the project root:
     python -m models.segmenter.train                  # seeds 42, 43 and 44
     python -m models.segmenter.train --seeds 42       # one run
 
-Results go to runs/segmenter/seed<seed>/. Finished runs are skipped. The test set is never loaded.
+Results go to runs/segmenter/seed<seed>/. Finished runs are skipped, and a
+stopped run continues after its last finished epoch. The test set is never loaded.
 """
 
 import argparse
@@ -21,7 +22,7 @@ import pandas as pd
 import torch
 
 from backend.services.preprocessing import normalise
-from models.common import RAW_DIR, ROOT, SPLIT_DIR, set_seed
+from models.common import RAW_DIR, ROOT, SPLIT_DIR, load_progress, save_progress, set_seed
 from models.segmenter.data import augment, load_split
 from models.segmenter.metrics import dice_and_iou, dice_bce_loss
 from models.segmenter.unet import THRESHOLD, WIDTHS, UNet, save_checkpoint
@@ -143,8 +144,22 @@ def train(
     )
     best = {"dice": -1.0, "epoch": 0, "state": None}
     history = []
+    seconds_before, finished = 0.0, False
 
-    for epoch in range(1, config.max_epochs + 1):
+    progress_file = folder / "progress.pt"
+    saved = load_progress(progress_file, asdict(config))
+    if saved:
+        model.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        generator.set_state(saved["generator"])
+        best, history = saved["best"], saved["history"]
+        seconds_before, finished = saved["seconds"], saved["finished"]
+        print(f"  continuing after epoch {len(history)}")
+
+    for epoch in range(len(history) + 1, config.max_epochs + 1):
+        if finished:
+            break
         learning_rate = optimizer.param_groups[0]["lr"]
         loss = train_one_epoch(model, train_images, train_masks, optimizer, config, generator)
         if not np.isfinite(loss):
@@ -173,7 +188,19 @@ def train(
             best = {"dice": dice, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
         elif epoch - best["epoch"] >= config.patience:
             print(f"  stopped early: no improvement for {config.patience} epochs")
-            break
+            finished = True
+        save_progress(
+            progress_file,
+            asdict(config),
+            model=model.state_dict(),
+            optimizer=optimizer.state_dict(),
+            scheduler=scheduler.state_dict(),
+            generator=generator.get_state(),
+            best=best,
+            history=history,
+            seconds=seconds_before + time.perf_counter() - started,
+            finished=finished,
+        )
 
     model.load_state_dict(best["state"])
     summary, details = score(predict(model, val_images, device), val_masks, val_table)
@@ -193,7 +220,7 @@ def train(
         "best_epoch": best["epoch"],
         "epochs_run": len(history),
         "parameters": sum(p.numel() for p in model.parameters()),
-        "minutes": round((time.perf_counter() - started) / 60, 1),
+        "minutes": round((seconds_before + time.perf_counter() - started) / 60, 1),
         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
         "torch": torch.__version__,
         "config": {**asdict(config), "widths": list(config.widths)},
@@ -201,6 +228,7 @@ def train(
         "history": history,
     }
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    progress_file.unlink(missing_ok=True)
     print(f"  best val Dice {best['dice']:.4f} at epoch {best['epoch']}, {result['minutes']} min")
     return result
 

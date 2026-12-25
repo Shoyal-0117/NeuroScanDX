@@ -1,6 +1,8 @@
 """Training helpers shared by the classifier and the segmenter."""
 
+import json
 import math
+import os
 import random
 from pathlib import Path
 
@@ -58,3 +60,25 @@ def random_light(images: torch.Tensor, generator: torch.Generator) -> torch.Tens
     brightness = _uniform(images, generator, 0.85, 1.15).view(-1, 1, 1, 1)
     mean = images.mean(dim=(1, 2, 3), keepdim=True)
     return (((images - mean) * contrast + mean) * brightness).clamp(0, 255)
+
+
+def save_progress(path: Path, config: dict, **state) -> None:
+    """Save everything needed to continue a run after a stop, including the random numbers."""
+    random_state = {"cpu": torch.get_rng_state(), "cuda": torch.cuda.get_rng_state_all()}
+    # Written next to the old file and then swapped, so a power cut cannot leave half a file.
+    temporary = path.with_suffix(".tmp")
+    torch.save({"config": json.dumps(config), "random": random_state, **state}, temporary)
+    os.replace(temporary, path)
+
+
+def load_progress(path: Path, config: dict) -> dict | None:
+    """Return the saved state of a stopped run, or None if there is none with these settings."""
+    if not path.exists():
+        return None
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if state["config"] != json.dumps(config):
+        return None
+    torch.set_rng_state(state["random"]["cpu"])
+    if torch.cuda.is_available() and state["random"]["cuda"]:
+        torch.cuda.set_rng_state_all(state["random"]["cuda"])
+    return state

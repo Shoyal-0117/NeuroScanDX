@@ -19,6 +19,7 @@ from models.classifier.model import (
     save_checkpoint,
 )
 from models.classifier.train import Config, make_optimizer, train, train_one_epoch
+from models.common import save_progress
 
 
 def test_class_order_is_the_locked_one():
@@ -151,3 +152,25 @@ def test_winner_has_the_best_mean_not_the_single_best_run():
     )
 
     assert (summary["winner"], summary["best_seed"]) == ("steady", 2)
+
+
+@pytest.mark.parametrize("stop_after", [1, 2])
+def test_stopped_run_continues_with_the_same_result(tiny_data, monkeypatch, stop_after):
+    config = Config(batch_size=8, head_epochs=1, max_epochs=3, pretrained=False)
+    whole = train(config, tiny_data / "a", tiny_data, tiny_data / "raw")
+
+    def save_then_stop(path, settings, **state):
+        save_progress(path, settings, **state)
+        if len(state["history"]) == stop_after:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr("models.classifier.train.save_progress", save_then_stop)
+    with pytest.raises(KeyboardInterrupt):
+        train(config, tiny_data / "b", tiny_data, tiny_data / "raw")
+    monkeypatch.setattr("models.classifier.train.save_progress", save_progress)
+    torch.rand(5)  # other work must not matter
+    continued = train(config, tiny_data / "b", tiny_data, tiny_data / "raw")
+
+    assert continued["history"] == whole["history"]
+    assert continued["validation"] == whole["validation"]
+    assert not (tiny_data / "b" / "resnet18_seed42" / "progress.pt").exists()

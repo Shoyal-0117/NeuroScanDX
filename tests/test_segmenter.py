@@ -8,6 +8,7 @@ import pytest
 import torch
 from PIL import Image
 
+from models.common import save_progress
 from models.segmenter.data import augment, load_split
 from models.segmenter.metrics import dice_and_iou, dice_bce_loss
 from models.segmenter.train import Config, get_result, score, train
@@ -145,3 +146,25 @@ def test_tiny_training_run_learns_and_saves(tiny_data):
     assert json.loads((folder / "result.json").read_text()) == result
     # A finished run with the same settings is reused, not trained again.
     assert get_result(config, tiny_data / "runs") == result
+
+
+@pytest.mark.parametrize("stop_after", [2, 6])
+def test_stopped_run_continues_with_the_same_result(tiny_data, monkeypatch, stop_after):
+    config = Config(batch_size=4, max_epochs=6, widths=SMALL)
+    whole = train(config, tiny_data / "a", tiny_data, tiny_data / "raw")
+
+    def save_then_stop(path, settings, **state):
+        save_progress(path, settings, **state)
+        if len(state["history"]) == stop_after:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr("models.segmenter.train.save_progress", save_then_stop)
+    with pytest.raises(KeyboardInterrupt):
+        train(config, tiny_data / "b", tiny_data, tiny_data / "raw")
+    monkeypatch.setattr("models.segmenter.train.save_progress", save_progress)
+    torch.rand(5)  # other work must not matter
+    continued = train(config, tiny_data / "b", tiny_data, tiny_data / "raw")
+
+    assert continued["history"] == whole["history"]
+    assert continued["validation"] == whole["validation"]
+    assert not (tiny_data / "b" / "seed42" / "progress.pt").exists()

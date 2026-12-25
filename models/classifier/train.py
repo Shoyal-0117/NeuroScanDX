@@ -28,7 +28,7 @@ from models.classifier.model import (
     get_head,
     save_checkpoint,
 )
-from models.common import RAW_DIR, ROOT, SPLIT_DIR, set_seed
+from models.common import RAW_DIR, ROOT, SPLIT_DIR, load_progress, save_progress, set_seed
 
 RUNS_DIR = ROOT / "runs" / "classifier"
 
@@ -99,6 +99,15 @@ def make_optimizer(model: nn.Module, config: Config, head_only: bool) -> torch.o
     return torch.optim.Adam(trainable, lr=learning_rate, weight_decay=config.weight_decay)
 
 
+def start_stage(model: nn.Module, config: Config, epoch: int) -> tuple:
+    """Return the optimizer and learning rate scheduler for the stage this epoch belongs to."""
+    optimizer = make_optimizer(model, config, head_only=epoch <= config.head_epochs)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="max", factor=0.3, patience=3
+    )
+    return optimizer, scheduler
+
+
 def save_validation_report(
     folder: Path, probabilities: torch.Tensor, labels: torch.Tensor, image_ids: list[str]
 ) -> dict:
@@ -161,14 +170,26 @@ def train(
     best = {"f1": -1.0, "epoch": 0, "state": None}
     history = []
     optimizer = scheduler = None
+    seconds_before, finished = 0.0, False
 
-    for epoch in range(1, config.max_epochs + 1):
+    progress_file = folder / "progress.pt"
+    saved = load_progress(progress_file, asdict(config))
+    if saved:
+        model.load_state_dict(saved["model"])
+        optimizer, scheduler = start_stage(model, config, len(saved["history"]))
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        generator.set_state(saved["generator"])
+        best, history = saved["best"], saved["history"]
+        seconds_before, finished = saved["seconds"], saved["finished"]
+        print(f"  continuing after epoch {len(history)}")
+
+    for epoch in range(len(history) + 1, config.max_epochs + 1):
+        if finished:
+            break
         head_only = epoch <= config.head_epochs
         if epoch == 1 or epoch == config.head_epochs + 1:
-            optimizer = make_optimizer(model, config, head_only)
-            scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-                optimizer, mode="max", factor=0.3, patience=3
-            )
+            optimizer, scheduler = start_stage(model, config, epoch)
         learning_rate = optimizer.param_groups[0]["lr"]
         train_loss = train_one_epoch(
             model, train_images, train_labels, optimizer, config, generator, head_only
@@ -188,7 +209,7 @@ def train(
                 "learning_rate": learning_rate,
                 "train_loss": train_loss,
                 "val_loss": val_loss,
-                "val_macro_f1": val_f1,
+                "val_macro_f1": float(val_f1),
             }
         )
         pd.DataFrame(history).to_csv(folder / "history.csv", index=False)
@@ -199,10 +220,22 @@ def train(
         )
 
         if val_f1 > best["f1"]:
-            best = {"f1": val_f1, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
+            best = {"f1": float(val_f1), "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
         elif not head_only and epoch - max(best["epoch"], config.head_epochs) >= config.patience:
             print(f"  stopped early: no improvement for {config.patience} epochs")
-            break
+            finished = True
+        save_progress(
+            progress_file,
+            asdict(config),
+            model=model.state_dict(),
+            optimizer=optimizer.state_dict(),
+            scheduler=scheduler.state_dict(),
+            generator=generator.get_state(),
+            best=best,
+            history=history,
+            seconds=seconds_before + time.perf_counter() - started,
+            finished=finished,
+        )
 
     model.load_state_dict(best["state"])
     probabilities = predict(model, val_images, device)
@@ -213,7 +246,7 @@ def train(
         "epochs_run": len(history),
         "val_macro_f1": best["f1"],
         "parameters": sum(p.numel() for p in model.parameters()),
-        "minutes": round((time.perf_counter() - started) / 60, 1),
+        "minutes": round((seconds_before + time.perf_counter() - started) / 60, 1),
         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
         "torch": torch.__version__,
         "config": asdict(config),
@@ -229,6 +262,7 @@ def train(
         val_macro_f1=float(best["f1"]),
     )
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    progress_file.unlink(missing_ok=True)
     print(f"  best macro-F1 {best['f1']:.4f} at epoch {best['epoch']}, {result['minutes']} min")
     return result
 
