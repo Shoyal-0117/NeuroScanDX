@@ -48,6 +48,11 @@ Approved later the same day:
 | Dark reading room design with a light mode | Chosen by Shoyal and approved in Figma |
 | One branch per feature | An error is easy to trace and undo |
 | Neon box from the U-Net outline, not the heatmap | Asked for by Shoyal. The heatmap often misses the tumor |
+| Patient records with reports over the years | Asked for by Shoyal. Replaces the earlier rule that nothing is stored. Only invented patients are allowed |
+| Read DICOM with pydicom (technical choice by Claude) | The format of MRI machines. It carries the patient's details, and pydicom is the standard Python library |
+| Store the finished PDF, not the scan file (technical choice by Claude) | An old report always opens exactly as it was |
+| The clinic's patient number identifies a patient (technical choice by Claude) | Two people can share a name |
+| Students cannot open patient records (technical choice by Claude) | They do not treat patients |
 | fpdf2 for the PDF summary (technical choice by Claude) | Small, and needs no browser or system program |
 
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review

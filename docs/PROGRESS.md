@@ -599,3 +599,34 @@ letters would vanish without them. The head's dark teal is hard to see on the da
 brighter version. Both pictures were also made smaller, from about 1 MB to under 70 KB each.
 
 **Decision:** the home page shows the logo, so no dataset image has to go to GitHub.
+
+## 25 Dec 2026: patient details, patient history and page texts
+
+**Branch:** `feature/more-fixes`. Shoyal asked for all of these.
+
+**What:**
+- The site reads DICOM, the file format of MRI machines. Patient number, name, sex, age, weight, conditions,
+  referring doctor and scan date fill the form by themselves. The user checks them before saving.
+- "Save report" keeps a PDF in the patient's record. It names the patient, who recommended the scan, who
+  analyzed it and at which clinic, and lists the results of earlier scans.
+- The Patients page finds a patient by name or number. Every old report can be downloaded again.
+- The upload area has its own background and a dashed border on every side. It was plain black before.
+- New texts on the home page. The About page names the makers.
+
+**How:** `backend/services/dicom.py` reads the file, `backend/routes/patients.py` handles the records, and
+`backend/services/report.py` draws the PDF. The PDF now uses Noto Sans, so Hindi and Bengali names print
+correctly. `scripts/make_sample_dicom.py` turns a picture into a DICOM file with an invented patient.
+
+**Safety choices:**
+- A clinic sees only its own patients. Someone without a clinic sees only their own. Students see none.
+- The same number with another name is refused, so two people are never mixed.
+- The usage log holds only the record's number, never a patient's name.
+- The report says that earlier results come from the model and are not confirmed diagnoses.
+
+**Results:** 186 Python tests and 37 page tests pass. All 21 checks of every role in a browser pass
+again, and the new steps work there from the MRI file to the second report. pip-audit finds only the known
+Pillow problem, in a part that the app does not use.
+
+**Limits:** one slice per file. Some compressed DICOM files are refused with an explanation. No file from a real
+machine was tested, only files that we made. The database is not encrypted and there is no consent form, so
+use invented patients only.

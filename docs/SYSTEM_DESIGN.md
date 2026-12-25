@@ -9,7 +9,7 @@ A student or evaluator uploads one brain MRI slice and sees a predicted class, a
 outline and a heatmap. The research question is how far each output can be trusted, and what happens
 to the outline when the classifier is wrong.
 
-**Not in scope:** diagnosis, 3D scans, DICOM, real patient data.
+**Not in scope:** diagnosis, 3D scans, real patient data.
 
 ## 2. What must it do well?
 
@@ -38,7 +38,8 @@ flowchart LR
 ```
 
 Before an analysis, the API checks the login cookie and that the account is approved. After it, the API adds
-one line to the usage log. Accounts, clinics, logins and the log are in the database. Scans are not.
+one line to the usage log. Accounts, clinics, logins and the log are in the database. A scan is kept only if a
+doctor or radiologist saves it to a patient, as pictures inside the finished PDF report.
 
 Each part has one job and a fixed input and output, so one part can change without breaking the rest:
 
@@ -73,6 +74,9 @@ Each part has one job and a fixed input and output, so one part can change witho
 | Confident wrong answer | Measure calibration and show the demo warning on the page |
 | Someone guesses passwords | Slow hash and at most 10 tries a minute |
 | Another website sends a request in the user's name | The API refuses requests that come from other websites |
+| Patient records leak | Every query is limited to the reader's own clinic, students are refused, and tests check both. The database file is **not encrypted**, so only invented patients may be used |
+| Two patients end up in one record | The clinic's patient number decides, and a different name for the same number is refused |
+| A prepared DICOM file fills the memory | Image size and zipped files are checked before unpacking |
 | A log line reveals a patient | Scans and file names are never written to the log |
 | Model file missing | API refuses to start with a clear message |
 

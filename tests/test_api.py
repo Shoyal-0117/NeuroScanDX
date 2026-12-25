@@ -62,16 +62,6 @@ def log_in(client: TestClient, name: str, password=None):
     return client.post("/account/login", json=body)
 
 
-@pytest.fixture
-def scan() -> bytes:
-    grey = np.zeros((180, 240), dtype=np.uint8)
-    grey[30:150, 60:180] = 90
-    grey[60:90, 100:140] = 240
-    buffer = io.BytesIO()
-    Image.fromarray(grey).save(buffer, "PNG")
-    return buffer.getvalue()
-
-
 def send(client: TestClient, data: bytes, **options):
     return client.post("/predict", files={"file": ("scan.png", data, "image/png")}, **options)
 

@@ -8,7 +8,7 @@ what the model looked at.
 
 ## How it works
 
-1. You upload a PNG or JPG slice.
+1. You upload a DICOM, PNG or JPEG slice.
 2. A classifier predicts glioma, meningioma, pituitary tumor or no tumor.
 3. If it predicts a tumor, a U-Net outlines the tumor region.
 4. Grad-CAM shows which areas influenced the prediction.

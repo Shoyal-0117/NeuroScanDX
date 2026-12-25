@@ -41,7 +41,7 @@ export default function WaitingPage({ account, onRefresh }) {
             Check again
           </button>
           <a href="#/about" className="btn btn-quiet">
-            About the model
+            About NeuroScanDX
           </a>
         </div>
       </div>

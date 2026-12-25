@@ -1,10 +1,11 @@
-/** A labelled text box. Other props go to the input. */
-export function Field({ label, hint, ...props }) {
+/** A labelled text box, with several lines if asked. Other props go to the input. */
+export function Field({ label, hint, multiline, ...props }) {
+  const Input = multiline ? "textarea" : "input";
   return (
     <label className="block font-semibold">
       {label}
       {hint && <span className="text-base font-normal text-soft"> {hint}</span>}
-      <input
+      <Input
         className="mt-1.5 block min-h-12 w-full border border-bar bg-raised px-3 py-2.5 font-normal"
         required
         {...props}

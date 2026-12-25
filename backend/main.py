@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from backend.config import Settings
 from backend.database import open_database
-from backend.routes import accounts, admin, health, log, predict
+from backend.routes import accounts, admin, health, log, patients, predict
 from backend.schemas.prediction import DISCLAIMER
 from backend.services.inference import Pipeline
 from backend.services.preprocessing import InvalidImageError
@@ -91,6 +91,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     app.include_router(health.router)
     app.include_router(accounts.router)
     app.include_router(predict.router)
+    app.include_router(patients.router)
     app.include_router(log.router)
     app.include_router(admin.router)
     return app

@@ -9,6 +9,7 @@ const png = (data) => `data:image/png;base64,${data}`;
 export default function ScanViewer({ scan }) {
   const [show, setShow] = useState({ outline: true, heatmap: true, box: true });
   const { result } = scan;
+  const src = result ? png(result.image_png) : scan.url; // a DICOM file has no url
   const hasOutline = result?.tumor_share > 0;
   const buttons = hasOutline
     ? [
@@ -21,11 +22,11 @@ export default function ScanViewer({ scan }) {
     <>
       <div className="grid flex-1 gap-1 lg:auto-cols-fr lg:grid-flow-col">
         <div className="relative overflow-hidden max-lg:aspect-square">
-          <img
-            className={LAYER}
-            src={result ? png(result.image_png) : scan.url}
-            alt="The scan you chose"
-          />
+          {src ? (
+            <img className={LAYER} src={src} alt="The scan you chose" />
+          ) : (
+            <p className="absolute inset-0 grid place-content-center text-soft">{scan.file.name}</p>
+          )}
           {result && show.heatmap && (
             <img
               className={LAYER}

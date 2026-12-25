@@ -7,6 +7,7 @@ const RESULTS = [
   ["Pituitary tumor", "99.7%", "0.82"],
   ["No tumor", "100%", "none drawn"],
 ];
+const TEAM = ["Shoyal Haldar", "Ayaz Anwar"];
 const LIMITS = [
   'It called 16 of 860 tumors "no tumor". All 16 were meningiomas.',
   "It can be very confident and still wrong.",
@@ -17,9 +18,22 @@ const LIMITS = [
 
 export default function AboutPage() {
   return (
-    <Page title="About the model">
+    <Page title="About NeuroScanDX">
+      <section className="mb-10 bg-panel px-5 py-6 lg:px-7">
+        <h2>Who made it</h2>
+        <p className="mt-2 max-w-prose">
+          Two final-year students of Inderprastha Engineering College built NeuroScanDX as their
+          8th semester project.
+        </p>
+        <ul className="mt-4 flex flex-wrap gap-x-16 gap-y-3 text-xl font-bold">
+          {TEAM.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      </section>
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
         <div className="min-w-0 max-w-prose">
+          <h2 className="mb-2">How it works</h2>
           <p>
             One network, an EfficientNet-B0, picks the tumor type. If it predicts a tumor, a second
             one, a U-Net, draws the outline. Both were trained on the public BRISC 2025 dataset.

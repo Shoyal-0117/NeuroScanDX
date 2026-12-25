@@ -13,6 +13,7 @@ const TUMOR = {
   image_width: 200,
   image_height: 100,
   warnings: [],
+  details: null,
   image_png: PNG,
   heatmap_png: PNG,
   mask_png: PNG,
@@ -40,6 +41,34 @@ const READER = {
 };
 const STUDENT = { ...READER, id: 3, name: "Asha", role: "student", status: "pending", can_analyze: false };
 const ADMIN = { ...READER, id: 1, name: "Boss", role: "admin" };
+
+const DETAILS = {
+  number: "MRN-1",
+  name: "Mina Sample",
+  sex: "female",
+  age: 46,
+  weight_kg: 61.5,
+  conditions: "Pacemaker",
+  referred_by: "Dr Ravi Example",
+  scan_date: "2025-03-10",
+  body_part: "Brain",
+};
+const REPORT = {
+  id: 4,
+  created_at: "2023-01-05T08:00:00Z",
+  exam_date: "2023-01-05",
+  age: 44,
+  weight_kg: null,
+  conditions: "",
+  referred_by: "Dr Ravi Example",
+  body_part: "Brain",
+  analyzed_by: "Reader (radiologist)",
+  label: "notumor",
+  confidence: 0.97,
+  tumor_share: null,
+};
+const PATIENT = { id: 12, number: "MRN-1", name: "Mina Sample", sex: "female" };
+const PATIENT_LINE = { ...PATIENT, reports: 1, last_exam: "2023-01-05", last_label: "notumor" };
 
 const reply = (body, status = 200) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status });
@@ -78,7 +107,7 @@ beforeEach(() => localStorage.clear());
 
 test("a visitor sees the home page, the demo notice and no private menu", async () => {
   await openApp(null, {}, "home");
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/second look/i);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/find the tumor/i);
   expect(screen.getByRole("link", { name: "NeuroScanDX" })).toBeInTheDocument();
   expect(screen.getAllByAltText(/NeuroScanDX logo/)[0]).toBeInTheDocument();
   expect(screen.getByText(/not a diagnostic tool/i)).toBeInTheDocument();
@@ -288,7 +317,7 @@ test("downloads the PDF for the chosen scan", async () => {
   const { user, calls } = await analyze(reply(TUMOR), {
     "POST /report": () => new Response("%PDF", { status: 200 }),
   });
-  await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+  await user.click(await screen.findByRole("button", { name: /download pdf/i }));
   await waitFor(() => expect(click).toHaveBeenCalledOnce());
   expect(click.mock.contexts[0].download).toBe("neuroscandx-summary.pdf");
   expect(calls("POST /report")[0][1].body.get("file").name).toBe("scan.png");
@@ -296,7 +325,7 @@ test("downloads the PDF for the chosen scan", async () => {
 });
 
 test.each([
-  ["another type", new File(["x"], "notes.pdf", { type: "application/pdf" }), /PNG or JPEG image/],
+  ["another type", new File(["x"], "notes.pdf", { type: "application/pdf" }), /DICOM, PNG or JPEG/],
   ["an empty file", new File([], "scan.png", { type: "image/png" }), /empty/],
   ["a huge file", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "scan.png", { type: "image/png" }), /larger than 10 MB/],
 ])("refuses %s before sending it", async (_, file, message) => {
@@ -304,6 +333,90 @@ test.each([
   fireEvent.drop(screen.getByText(/drop a brain mri slice/i), { dataTransfer: { files: [file] } });
   expect(screen.getByRole("alert")).toHaveTextContent(message);
   expect(calls("POST /predict")).toHaveLength(0);
+});
+
+test("fills the patient form from an MRI file and saves the report", async () => {
+  const { user, calls } = await openApp(READER, {
+    "POST /predict": () => reply({ ...TUMOR, details: DETAILS }),
+    "GET /patients": () => reply({ patients: [PATIENT_LINE], total: 1 }),
+    "POST /patients/reports": () => reply({ report_id: 9, patient_id: 12, earlier: [REPORT] }, 201),
+  });
+  const file = new File(["DICM"], "IM0001", { type: "" });
+  fireEvent.drop(screen.getByText(/drop a brain mri slice/i), { dataTransfer: { files: [file] } });
+
+  expect(await screen.findByText(/filled in from the MRI file/i)).toBeInTheDocument();
+  expect(screen.getByLabelText("Full name")).toHaveValue("Mina Sample");
+  expect(screen.getByLabelText("Female")).toBeChecked();
+  await user.click(screen.getByLabelText("Patient number"));
+  await user.tab();
+  expect(await screen.findByText(/already has 1 report/)).toBeInTheDocument();
+  await user.clear(screen.getByLabelText("Weight, kg"));
+  await user.click(screen.getByRole("button", { name: "Save report" }));
+
+  expect(await screen.findByText("Report 9 is saved")).toBeInTheDocument();
+  expect(screen.getByText(/5 Jan 2023/)).toHaveTextContent("No tumor, 97.0%");
+  expect(screen.getByText(/not confirmed diagnoses/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open patient record" })).toHaveAttribute("href", "#/patients/12");
+  const form = calls("POST /patients/reports")[0][1].body;
+  expect(form.get("file").name).toBe("IM0001");
+  const { body_part, ...sent } = { ...DETAILS, weight_kg: null };
+  expect(body_part).toBe("Brain"); // the server reads it from the file itself
+  expect(JSON.parse(form.get("details"))).toEqual(sent);
+});
+
+test("a picture has no details, so the form opens on request and explains refusals", async () => {
+  const { user } = await analyze(reply(TUMOR), {
+    "GET /patients": () => reply({ patients: [], total: 0 }),
+    "POST /patients/reports": () => reply({ detail: "This scan is already saved." }, 409),
+  });
+  await user.click(await screen.findByRole("button", { name: "Save to a patient" }));
+  await user.type(screen.getByLabelText("Patient number"), "7");
+  await user.type(screen.getByLabelText("Full name"), "Mina");
+  await user.click(screen.getByRole("button", { name: "Save report" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/already saved/);
+});
+
+test("students see no patient records", async () => {
+  const student = { ...STUDENT, status: "approved", can_analyze: true };
+  const { user } = await openApp(
+    student,
+    { "POST /predict": () => reply({ ...TUMOR, details: DETAILS }) },
+    "patients/12",
+  );
+  await user.upload(screen.getByLabelText(/choose a scan/i), scanFile());
+  await screen.findByRole("heading", { name: "Glioma" });
+  expect(screen.queryByText(/save to a patient/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Patients" })).not.toBeInTheDocument();
+});
+
+test("finds a patient, opens an old report and deletes the record", async () => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  vi.stubGlobal("confirm", vi.fn(() => true));
+  const { user, calls } = await openApp(
+    READER,
+    {
+      "GET /patients": () => reply({ patients: [PATIENT_LINE], total: 1 }),
+      "GET /patients/12": () => reply({ ...PATIENT, can_delete: true, reports: [REPORT] }),
+      "GET /reports/4": () => new Response("%PDF", { status: 200 }),
+      "POST /patients/12/delete": () => reply(null, 204),
+    },
+    "patients",
+  );
+  await user.type(await screen.findByLabelText("Name or patient number"), "mina");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  await waitFor(() => expect(calls("GET /patients").at(-1)[0]).toMatch(/search=mina/));
+
+  window.location.hash = screen.getByRole("link", { name: "Mina Sample" }).getAttribute("href");
+  expect(await screen.findByText("Patient number MRN-1, Female")).toBeInTheDocument();
+  expect(screen.getByText("44 years")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Download report 4" }));
+  await waitFor(() => expect(click).toHaveBeenCalled());
+  expect(click.mock.contexts[0].download).toBe("neuroscandx-report-4.pdf");
+
+  await user.click(screen.getByRole("button", { name: "Delete this patient" }));
+  expect(await screen.findByRole("heading", { name: "Patients" })).toBeInTheDocument();
+  expect(calls("POST /patients/12/delete")).toHaveLength(1);
+  click.mockRestore();
 });
 
 test("history shows the log and turns its pages", async () => {
@@ -384,7 +497,9 @@ test("light mode is remembered", async () => {
   expect(localStorage.getItem("neuroscandx-theme")).toBe("light");
 });
 
-test("the about page is open to everyone and names the weak point", async () => {
+test("the about page is open to everyone and names the makers and the weak point", async () => {
   await openApp(null, {}, "about");
   expect(screen.getByText(/16 of 860 tumors/)).toBeInTheDocument();
+  expect(screen.getByText("Shoyal Haldar")).toBeInTheDocument();
+  expect(screen.getByText("Ayaz Anwar")).toBeInTheDocument();
 });

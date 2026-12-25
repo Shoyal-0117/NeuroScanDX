@@ -19,17 +19,9 @@ export default function Header({ menu, page, account, onLogOut }) {
             key={name}
             href={`#/${name}`}
             aria-current={page === name ? "page" : undefined}
-            aria-label={title}
             className="px-2.5 py-3 whitespace-nowrap text-soft -outline-offset-3 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_-3px_var(--color-action)] lg:px-3.5 lg:py-4"
           >
-            {/* The short name fits next to the others on a phone. */}
-            {name === "about" ? (
-              <>
-                About<span className="max-lg:hidden"> the model</span>
-              </>
-            ) : (
-              title
-            )}
+            {title}
           </a>
         ))}
       </nav>

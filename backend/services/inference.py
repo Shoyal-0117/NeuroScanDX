@@ -80,7 +80,7 @@ class Pipeline:
         return cls(*models, device, version)
 
     def run_pipeline(self, grey: np.ndarray) -> PipelineResult:
-        """Analyse one greyscale image from `decode_image` or `validate_upload`."""
+        """Analyse one greyscale image from `decode_image` or `read_upload`."""
         frame = find_frame(grey)
         image = prepare_image(grey, CLASSIFIER_SIZE, frame).unsqueeze(0).to(self.device)
         logits, heatmap = grad_cam(self.classifier, image)
