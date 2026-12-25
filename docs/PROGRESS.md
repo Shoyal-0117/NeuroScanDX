@@ -320,3 +320,57 @@ folder, not on GitHub). Running the same command again continues after the last 
 never stopped. All 120 Python tests pass.
 
 **Next:** train the U-Net, then the steps listed above.
+
+## Full system on validation images (25 Dec 2026)
+
+**Built:** `models/evaluation/evaluate.py`. It scores the pipeline exactly as the app runs it.
+
+**Why:** a mistake by the classifier can remove the outline, so scores of separate models are not enough.
+
+**Results with the first classifier (548 images, saved in `docs/results/system_val_original.json`):**
+
+| Measure | Result |
+|---|---|
+| Macro-F1 | 0.993 |
+| Tumors called "no tumor" | 1 of 398 |
+| Healthy scans called tumor | 0 of 150 |
+| Outline Dice on tumor images: U-Net alone, full system | 0.801, 0.798 |
+| Calibration error (0 is best) | 0.006 |
+| Hottest point of the heatmap lies on the tumor | 34% |
+
+**Problems:** the heatmap points at the tumor in only a third of cases. Its 7×7 grid is coarse, but this
+also fits the shortcut below.
+
+## Shortcut check: results and improved classifier (25 Dec 2026)
+
+**What we tested:** painting over the tumor with the tissue around it, painting over another area as a
+control, and LGG slices before and after contrast agent.
+
+**How the improved classifier was trained:** same network and settings, plus 1,427 edited training images.
+A painted-over tumor gets the label "no tumor". A patch elsewhere keeps the original label.
+
+| How often it says "tumor" | First classifier | Improved | Wanted |
+|---|---|---|---|
+| Tumor painted over | 99.7% | **0.0%** | Low |
+| Another area painted over | 100% | 89.3% | High |
+| LGG slice with a tumor, before contrast | 65.0% | 64.7% | High |
+| LGG slice without a visible tumor, before contrast | 66.0% | 52.3% | Low |
+| LGG slice with a tumor, after contrast | 91.7% | 89.7% | High |
+| LGG slice without a visible tumor, after contrast | 91.3% | 84.7% | Low |
+| Mean validation macro-F1 of 3 runs | 0.990 | 0.991 | High |
+
+**What this means:**
+
+- The first classifier hardly uses the tumor to decide whether there is one. Its 0.990 does not prove that
+  it recognises tumors.
+- The improved one does react to the tumor, with the same validation score.
+- The problem is reduced, not solved. On LGG, contrast agent still sways the answer more than the tumor.
+
+**Cautions:** the improved model was trained on the same kind of painted images, so 0.0% is an easy test
+for it. The control shows that 1 in 10 patches elsewhere still misleads it. All LGG patients have a tumor,
+so a slice without a visible one is not a healthy scan. LGG is the harder and fairer test.
+
+**Commands:** `python -m models.evaluation.shortcuts`, `python -m models.classifier.robust`
+
+**Next:** Shoyal chooses the main classifier. The code is set up for the improved one, as recommended. Then
+repeat the system evaluation, check the app with real models, and run the final test once.

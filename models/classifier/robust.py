@@ -7,8 +7,8 @@ images that break this link:
 - tumor painted over, labelled "no tumor", so the kind of scan alone no longer decides the answer
 - another area painted over, label kept, so the painting itself does not decide the answer
 
-Results stay apart from the main runs, in runs/classifier_robust/. The test set is never loaded.
-Using this model instead of the main one is a separate decision.
+Results stay apart from the first runs, in runs/classifier_robust/. The test set is never loaded.
+The app and the system evaluation use this model.
 """
 
 import json

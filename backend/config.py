@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
-    classifier_path: Path = ROOT / "models" / "classifier" / "weights" / "best_model.pt"
+    classifier_path: Path = ROOT / "models" / "classifier" / "weights" / "best_model_robust.pt"
     segmenter_path: Path = ROOT / "models" / "segmenter" / "weights" / "best_unet.pt"
     device: str = "cpu"
     frontend_origin: str = "http://localhost:5173"

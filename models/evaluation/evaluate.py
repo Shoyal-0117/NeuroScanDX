@@ -20,7 +20,7 @@ from sklearn.metrics import classification_report, confusion_matrix
 
 from backend.services.inference import NO_TUMOR, Pipeline
 from backend.services.preprocessing import decode_image, find_frame
-from models.classifier.compare import BEST_MODEL as CLASSIFIER
+from models.classifier.robust import BEST_MODEL as CLASSIFIER
 from models.classifier.model import CLASS_NAMES
 from models.common import RAW_DIR, ROOT, SPLIT_DIR
 from models.evaluation.measures import (

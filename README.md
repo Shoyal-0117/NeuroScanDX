@@ -16,8 +16,8 @@ what the model looked at.
 
 ## Status
 
-The project is being rebuilt on `feature/rebuild-v2`. The classifiers, API, web page and Docker files are
-built. U-Net training was stopped before it finished, and the final test has not been run. See the
+The project is being rebuilt on `feature/rebuild-v2`. The models, API, web page and Docker files are
+built. The final test has not been run. See the
 [progress log](docs/PROGRESS.md), [system design](docs/SYSTEM_DESIGN.md) and
 [way of working](docs/WORKFLOW.md).
 
@@ -55,13 +55,14 @@ Training needs an NVIDIA GPU to be practical. Finished runs are skipped if you r
 ```bash
 python -m models.classifier.compare     # ResNet18 against EfficientNet-B0, about 25 to 50 minutes
 python -m models.segmenter.train        # U-Net
+python -m models.classifier.robust      # improved classifier that relies more on the tumor
 python -m models.evaluation.evaluate    # whole system on the validation images
 python -m models.evaluation.shortcuts   # does the classifier look at the tumor?
 ```
 
 ## Run the app
 
-It needs both weight files: `models/classifier/weights/best_model.pt` and
+It needs both weight files: `models/classifier/weights/best_model_robust.pt` and
 `models/segmenter/weights/best_unet.pt`. They are not on GitHub.
 
 With Docker, run `docker compose up --build` and open http://localhost:5173. Without Docker, use two
