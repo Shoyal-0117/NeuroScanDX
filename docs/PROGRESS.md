@@ -402,5 +402,5 @@ Temperature scaling did not help it, so the app does not use it.
 **Problems:** the heatmap still points at the tumor in only a third of cases. Do not present it as showing
 where the tumor is.
 
-**Next:** Shoyal confirms the frozen models, then the final test runs once. It scores the full system, and
+**Next:** Shoyal froze these models on 25 Dec. The final test now runs once. It scores the full system, and
 also the first classifier for comparison. The improved system stays the main result, whatever the numbers.

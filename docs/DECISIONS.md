@@ -34,6 +34,9 @@ Approved later the same day:
 - **Node.js 24** instead of "Node 20 or newer". Node 20 support has ended.
 - **The web page will be redesigned later**, after the models and backend run.
 
+- **Models frozen for the final test:** the improved EfficientNet-B0 (`best_model_robust.pt`, seed 43) and
+  the U-Net (`best_unet.pt`, seed 43). They stay the main result, whatever the test shows.
+
 ## Chosen overnight on 25 Dec 2026, for Shoyal to review
 
 Shoyal allowed the build to continue overnight. These choices are easy to change.
@@ -51,7 +54,6 @@ Shoyal allowed the build to continue overnight. These choices are easy to change
 
 | Proposal | Reason |
 |---|---|
-| Freeze the improved classifier (seed 43) and the U-Net (seed 43) for the final test | Same validation score as the first classifier, but it reacts to the tumor. In use since 25 Dec, can still be changed until the freeze |
 | Backend host with at least 1 GB of memory | 512 MB was not enough in our test |
 
 **Hosting facts (25 Dec 2026):** Render's free service has
