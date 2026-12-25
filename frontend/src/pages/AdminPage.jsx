@@ -35,7 +35,7 @@ export default function AdminPage({ ownId }) {
             key={name}
             type="button"
             aria-pressed={tab === name}
-            className="cursor-pointer px-3 py-2.5 whitespace-nowrap text-soft -outline-offset-3 aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-[inset_0_-3px_var(--color-action)] sm:px-4"
+            className="cursor-pointer px-2 py-2.5 text-base whitespace-nowrap text-soft -outline-offset-3 aria-pressed:font-bold aria-pressed:text-ink aria-pressed:shadow-[inset_0_-3px_var(--color-action)] sm:px-4 sm:text-[17px]"
             onClick={() => setTab(name)}
           >
             {title}
