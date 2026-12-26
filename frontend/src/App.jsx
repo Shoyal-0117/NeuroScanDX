@@ -15,6 +15,19 @@ import PatientsPage from "./pages/PatientsPage.jsx";
 import SignupPage from "./pages/SignupPage.jsx";
 import WaitingPage from "./pages/WaitingPage.jsx";
 
+const SITE_TITLE = document.title; // from index.html
+const TITLES = {
+  about: "About",
+  signup: "Create an account",
+  login: "Log in",
+  waiting: "Waiting for approval",
+  analyze: "Analyze",
+  patients: "Patients",
+  history: "History",
+  clinic: "My clinic",
+  admin: "Admin",
+};
+
 /** Menu entries for this account. The server checks every permission again. */
 function getMenu(account) {
   const canAnalyze = account?.can_analyze;
@@ -71,6 +84,11 @@ export default function App() {
 
   const menu = getMenu(account);
   const page = choosePage(name, account, menu);
+
+  // The browser tab and its history name the page.
+  useEffect(() => {
+    document.title = TITLES[page] ? `${TITLES[page]} | NeuroScanDX` : SITE_TITLE;
+  }, [page]);
 
   // Start each page at the top, and tell screen readers that it changed.
   const place = `${page}/${id ?? ""}`;

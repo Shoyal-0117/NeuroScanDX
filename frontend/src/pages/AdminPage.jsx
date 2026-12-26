@@ -29,7 +29,7 @@ export default function AdminPage({ ownId }) {
   ];
   return (
     <Page title="Admin">
-      <div className="mb-6 flex overflow-x-auto border-b border-line">
+      <div className="mb-6 flex overflow-x-auto max-[375px]:flex-wrap border-b border-line">
         {tabs.map(([name, title]) => (
           <button
             key={name}
@@ -124,7 +124,7 @@ function ReviewButtons({ kind, item, onChange }) {
   const isBusy = approve.isBusy || reject.isBusy;
   return (
     <>
-      <span className="flex gap-2">
+      <span className="flex flex-wrap gap-2">
         {item.status !== "approved" && (
           <button
             type="button"

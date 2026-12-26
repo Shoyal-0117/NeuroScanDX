@@ -12,14 +12,14 @@ export default function Header({ menu, page, account, onLogOut }) {
       </a>
       <nav
         aria-label="Main"
-        className="order-last -mx-2.5 flex w-[calc(100%+20px)] overflow-x-auto lg:order-none lg:mx-0 lg:w-auto"
+        className="order-last -mx-2 flex w-[calc(100%+16px)] overflow-x-auto max-[350px]:flex-wrap lg:order-none lg:mx-0 lg:w-auto"
       >
         {menu.map(([name, title]) => (
           <a
             key={name}
             href={`#/${name}`}
             aria-current={page === name ? "page" : undefined}
-            className="px-2.5 py-3 whitespace-nowrap text-soft -outline-offset-3 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_-3px_var(--color-action)] lg:px-3.5 lg:py-4"
+            className="px-2 py-3 text-base whitespace-nowrap text-soft lg:text-[17px] -outline-offset-3 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_-3px_var(--color-action)] lg:px-3.5 lg:py-4"
           >
             {title}
           </a>

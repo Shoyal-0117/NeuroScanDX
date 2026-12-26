@@ -693,3 +693,17 @@ without contact details or marks.
 
 **Branch:** `feature/site-footer`. Every page ends with a strip that shows © 2026 and who created the site. The
 names lead to the About page. Shoyal asked for it.
+
+## 26 Dec 2026: meta tags and layout check
+
+**Branch:** `feature/meta-tags`.
+
+**What:** the page now has a full title, description, author, browser bar color, and a preview picture for shared
+links (Open Graph and Twitter tags). Each page has its own name in the browser tab.
+
+**Check:** 15 page views at 7 widths from 320 to 1920 pixels, in dark and light mode, with demo data: 210 checks.
+Nothing is cut off and nothing scrolls sideways. Before the fix, the phone menu, the admin tabs and two tables
+were slightly too wide.
+
+**Limits:** the link preview works only once this version is online. Its addresses point to
+`https://neuroscandx.vercel.app` and must change if the address changes. Checked in Chromium only.

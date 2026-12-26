@@ -10,7 +10,7 @@ export default function Table({ label, columns, rows, empty }) {
         <thead className="max-md:sr-only">
           <tr className="border-b border-line">
             {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 font-semibold text-soft">
+              <th key={column} scope="col" className="px-3 py-3 font-semibold text-soft lg:px-4">
                 {column || <span className="sr-only">Change</span>}
               </th>
             ))}
@@ -23,7 +23,7 @@ export default function Table({ label, columns, rows, empty }) {
                 <td
                   key={columns[index]}
                   data-label={columns[index]}
-                  className="px-4 py-3 break-words max-md:grid max-md:grid-cols-[8.2rem_1fr] max-md:py-1 max-md:before:text-soft max-md:before:content-[attr(data-label)] max-md:empty:hidden max-md:data-[label='']:block"
+                  className="px-3 py-3 break-words lg:px-4 max-md:grid max-md:grid-cols-[8.2rem_1fr] max-md:py-1 max-md:before:text-soft max-md:before:content-[attr(data-label)] max-md:empty:hidden max-md:data-[label='']:block"
                 >
                   {cell}
                 </td>

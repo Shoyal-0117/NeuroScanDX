@@ -553,6 +553,7 @@ test("light mode is remembered", async () => {
 test("the about page is open to everyone and names the makers and the weak point", async () => {
   await openApp(null, {}, "about");
   expect(screen.getByText(/16 of 860 tumors/)).toBeInTheDocument();
+  expect(document.title).toBe("About | NeuroScanDX");
   expect(screen.getByRole("heading", { name: "Shoyal Haldar" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Ayaz Anwar" })).toBeInTheDocument();
   expect(screen.getByText(/ACM Student Chapter/)).toBeInTheDocument();

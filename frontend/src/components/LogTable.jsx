@@ -24,7 +24,7 @@ export default function LogTable({ path, show = [] }) {
   const rows = data.lines.map((line) => ({
     id: line.id,
     cells: [
-      <span key="time" className="whitespace-nowrap">
+      <span key="time" className="lg:whitespace-nowrap">
         {formatTime(line.time)}
       </span>,
       ...show.map((column) => COLUMNS[column](line)),
