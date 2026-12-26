@@ -1,0 +1,25 @@
+{
+  "brightness_only": {
+    "tumor_or_not_balanced_accuracy": 0.9665661641541039,
+    "chance_balanced_accuracy": 0.5,
+    "four_class_macro_f1": 0.7682217601690516
+  },
+  "hidden_tumor": {
+    "images_called_tumor": 397,
+    "still_called_tumor_when_hidden": 0.997481107711792,
+    "control_images": 168,
+    "still_called_tumor_in_control": 1.0
+  },
+  "contrast": {
+    "slices_with_tumor": {
+      "images": 300,
+      "called_tumor_before_contrast": 0.6499999761581421,
+      "called_tumor_after_contrast": 0.9166666865348816
+    },
+    "slices_without_tumor": {
+      "images": 300,
+      "called_tumor_before_contrast": 0.6600000262260437,
+      "called_tumor_after_contrast": 0.9133333563804626
+    }
+  }
+}
