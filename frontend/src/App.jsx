@@ -109,6 +109,15 @@ export default function App() {
       <p className="bg-caution px-4 py-1.5 text-center text-base text-on-caution">
         Academic demo, not a diagnostic tool. Don't upload real patient data.
       </p>
+      <footer className="flex flex-wrap justify-center gap-x-6 gap-y-1 bg-panel px-4 py-4 text-center text-base text-soft">
+        <span>© 2026 NeuroScanDX</span>
+        <span>
+          Created by{" "}
+          <a href="#/about" className="text-link">
+            Shoyal Haldar and Ayaz Anwar
+          </a>
+        </span>
+      </footer>
     </div>
   );
 }

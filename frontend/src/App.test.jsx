@@ -111,6 +111,9 @@ test("a visitor sees the home page, the demo notice and no private menu", async 
   expect(screen.getByRole("link", { name: "NeuroScanDX" })).toBeInTheDocument();
   expect(screen.getAllByAltText(/NeuroScanDX logo/)[0]).toBeInTheDocument();
   expect(screen.getByText(/not a diagnostic tool/i)).toBeInTheDocument();
+  const footer = screen.getByRole("contentinfo");
+  expect(footer).toHaveTextContent("© 2026 NeuroScanDX");
+  expect(footer).toHaveTextContent("Created by Shoyal Haldar and Ayaz Anwar");
   expect(screen.queryByRole("link", { name: "History" })).not.toBeInTheDocument();
 });
 

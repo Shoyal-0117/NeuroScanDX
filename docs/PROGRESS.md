@@ -688,3 +688,8 @@ random and shown once. Running the script again sets a new one. Remove the demo 
 
 **What:** the About page introduces both makers. Ayaz's text is Ayaz's own. Shoyal's is written from Shoyal's CV,
 without contact details or marks.
+
+## 26 Dec 2026: footer
+
+**Branch:** `feature/site-footer`. Every page ends with a strip that shows © 2026 and who created the site. The
+names lead to the About page. Shoyal asked for it.
