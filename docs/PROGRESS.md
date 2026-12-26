@@ -681,3 +681,10 @@ The scans in one record come from different people, so a "history" shows the fea
 
 **Safety:** own accounts, patients and log lines stay as they are, and a test checks this. The demo password is
 random and shown once. Running the script again sets a new one. Remove the demo data before real use.
+
+## 26 Dec 2026: introductions on the About page
+
+**Branch:** `feature/about-authors`.
+
+**What:** the About page introduces both makers. Ayaz's text is Ayaz's own. Shoyal's is written from Shoyal's CV,
+without contact details or marks.
